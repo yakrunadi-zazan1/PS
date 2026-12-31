@@ -211,6 +211,7 @@ details.card summary{cursor:pointer}
     <button class="navbtn" data-page="pair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4M7 15v4M12 2v4M12 13v5M17 4v4M17 16v4"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="9.5" y="6" width="5" height="7" rx="1"/><rect x="14.5" y="8" width="5" height="8" rx="1"/></svg><span>Analisa Pair</span></button>
     <button class="navbtn" data-page="skill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 L9 11 L13 14 L20 5"/><path d="M14 5 H20 V11"/><path d="M4 20 H20"/></svg><span>Skill Feedback</span></button>
     <button class="navbtn" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="15" cy="7" r="2.4" fill="#0a101c"/><circle cx="9" cy="12" r="2.4" fill="#0a101c"/><circle cx="17" cy="17" r="2.4" fill="#0a101c"/></svg><span>Pengaturan</span></button>
+    <button class="navbtn" data-page="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg><span>Info</span></button>
   </nav>
   <span style="flex:1"></span>
   <div class="hpills">
@@ -230,6 +231,10 @@ details.card summary{cursor:pointer}
   <div class="row" style="margin:12px 0">
     <button class="pri" id="btnScan">🔄 Scan Sekarang</button>
     <span class="pill" id="scanMode">MANUAL</span>
+    <select id="marketSel" title="Pasar: Spot atau Futures USDT-M (berlaku untuk scanner + analisa pair)" style="min-height:34px">
+      <option value="spot">Spot</option>
+      <option value="futures">Futures USDT-M</option>
+    </select>
     <span class="note">Scan terakhir (WIB): <b id="scanLast" style="color:#dbe7f2">—</b></span>
     <span class="note">Kandidat: <b id="scanCount" style="color:#4db6ac">0</b> pair</span>
     <span class="note" id="scanFunnel"></span>
@@ -395,6 +400,92 @@ details.card summary{cursor:pointer}
     </div>
   </div>
 </section>
+
+<!-- ================= INFO / TUTORIAL ================= -->
+<section id="page-info" hidden>
+  <h2><span class="h2-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg></span>Info &amp; Tutorial</h2>
+  <div class="note">Cara pakai ideal dan panduan entri Scalping Decision Support Dashboard (Gate.io) · semua waktu WIB</div>
+
+  <div class="sec">Alur Ideal — dari Scanner sampai Eksekusi (&lt; 2 menit)</div>
+  <div class="card">
+    <table>
+      <tr><td style="width:34px;color:#5eead4;font-weight:800">1</td><td><b>Scanner</b> — tekan <b>Scan Sekarang</b> (atau aktifkan Auto-scan dengan interval pilihanmu). Baca baris <b>Funnel</b>: berapa pair tersaring di tiap tahap. Kandidat terperingkat tampil maks sesuai Pengaturan (Tier-3).</td></tr>
+      <tr><td style="color:#5eead4;font-weight:800">2</td><td><b>Saring sinyal</b> — utamakan 🟢 <b>Strong</b>, lalu 🟡 Moderate. Abaikan 🔴 Ditolak Override. Klik <b>Analisa →</b> pada pair pilihan.</td></tr>
+      <tr><td style="color:#5eead4;font-weight:800">3</td><td><b>Analisa Pair</b> — tekan <b>Analisa Sekarang</b>. Verifikasi kartu bias 1d/4h/1h/15m, skor checklist, dan daftar override di panel rekomendasi.</td></tr>
+      <tr><td style="color:#5eead4;font-weight:800">4</td><td><b>Cek syarat entri</b> (tabel di bawah). Entry hanya bila harga berada di <b>zona entry</b> dan <b>trigger 15m</b> muncul — jangan mengejar harga yang sudah lari.</td></tr>
+      <tr><td style="color:#5eead4;font-weight:800">5</td><td><b>Eksekusi terencana</b> — pasang Entry, SL, TP persis seperti rekomendasi. Ukuran dari risiko (% modal), bukan nominal asal.</td></tr>
+      <tr><td style="color:#5eead4;font-weight:800">6</td><td><b>Catat &amp; evaluasi</b> — Strong dari Scanner otomatis tercatat di <b>Skill Feedback</b> (status OPEN → selesai saat kena TP/SL). Trade manual dicatat lewat form jurnal. Evaluasi pola kelemahanmu tiap minggu.</td></tr>
+    </table>
+  </div>
+
+  <div class="sec">Panduan Entri — Kapan Boleh Masuk</div>
+  <div class="card" style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Kategori</th><th>Skor</th><th>Aksi</th><th>Ukuran Posisi</th><th>Syarat Tambahan</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill g">🟢 Strong</span></td><td>≥ 80%</td><td><b>ENTRY</b></td><td>penuh (risiko maks 1% modal)</td><td>trigger 15m muncul + harga di zona entry</td></tr>
+        <tr><td><span class="pill y">🟡 Moderate</span></td><td>60–79%</td><td><b>ENTRY KECIL / WAIT</b></td><td>maks ½ ukuran penuh</td><td>utamakan tunggu pullback ke zona / VWAP</td></tr>
+        <tr><td><span class="pill y">🟠 Weak</span></td><td>40–59%</td><td><b>WAIT</b></td><td>0 — amati saja</td><td>jangan entry; setup belum layak</td></tr>
+        <tr><td><span class="pill r">🔴 No Setup</span></td><td>&lt; 40% / override</td><td><b>NO TRADE</b></td><td>0</td><td>dilarang entry — hormati override apa pun alasannya</td></tr>
+      </tbody>
+    </table>
+    <div class="sec" style="margin-top:14px">Checklist Sebelum Entry (semua harus ✅)</div>
+    <table>
+      <tr><td>☐</td><td>Skor &amp; kategori sudah terbaca, dan <b>tidak ada override NO TRADE</b> (CHoCH 1h/4h berlawanan membatalkan setup).</td></tr>
+      <tr><td>☐</td><td>Harga berada di <b>zona entry</b> rekomendasi. Di luar ±2σ VWAP 15m = <b>WAIT anti-chasing</b> — jangan kejar.</td></tr>
+      <tr><td>☐</td><td><b>Trigger 15m</b> terkonfirmasi: candle body kuat, breakout candle sebelumnya, atau reclaim/reject VWAP. Tanpa trigger = WAIT.</td></tr>
+      <tr><td>☐</td><td><b>SL &amp; TP terpasang</b> sesuai rekomendasi (SL struktur, TP level 1h / R:R ≥ 1:1,5). Jika R:R tak tercapai, rekomendasi akan WAIT — patuhi.</td></tr>
+      <tr><td>☐</td><td><b>Ukuran dari risiko</b>: 0,5–1% modal per trade. Spread &amp; fee diperhitungkan — pada 15m fee taker (±0,4%) bisa setara ±0,9R terhadap SL 1,5×ATR.</td></tr>
+      <tr><td>☐</td><td>Zoom presisi dengan timeframe <b>5m</b> bila perlu (tombol chart sebelah kiri), geser chart dengan mode <b>✋ Geser</b>, cubit dua jari untuk zoom.</td></tr>
+    </table>
+  </div>
+
+  <div class="sec">Manajemen Risiko &amp; Exit</div>
+  <div class="card">
+    <table>
+      <tr><td><b>Risiko per trade</b></td><td>0,5–1% dari modal — konsisten, bukan naik-turun karena emosi. Maksimal 2–3 posisi terbuka sekaligus.</td></tr>
+      <tr><td><b>SL adalah kontrak</b></td><td>Jangan menggeser SL menjauh dari rekomendasi. Boleh digeser ke <b>breakeven</b> setelah harga bergerak konfirmasi, tidak untuk memperlebar kerugian.</td></tr>
+      <tr><td><b>TP</b></td><td>Level struktur 1h terdekat (R:R ≥ 1:1,5) atau fallback R:R tetap. Kena TP/SL = trade selesai, tidak ditawar ulang.</td></tr>
+      <tr><td><b>Timeout</b></td><td>Trade auto-Strong yang 48 jam tidak kena TP/SL ditutup di harga pasar (tercatat transparan di Skill Feedback). Trade manualmu: tentukan batas waktu serupa.</td></tr>
+      <tr><td><b>Berhenti sejenak</b></td><td>Rugi beruntun 3× → berhenti, baca Skill Feedback, cari item checklist yang paling sering gagal pada trade kalahmu.</td></tr>
+    </table>
+  </div>
+
+  <div class="sec">Membaca Dashboard</div>
+  <div class="card">
+    <table>
+      <tr><td style="width:180px"><b>Funnel Scanner</b></td><td>“2.095 ticker → 1.936 lolos prefilter → 76 Tier-1 → 50 diperingkat” menunjukkan penyaringan berjenjang: likuiditas → bias 1d/4h → checklist penuh (Tier-3) → tabel.</td></tr>
+      <tr><td><b>Kartu Bias TF</b></td><td>1d = bias makro · 4h = struktur · 1h = konteks &amp; TP · 15m = entry. Alignment ≥3 TF searah adalah fondasi skor tinggi.</td></tr>
+      <tr><td><b>Skor &amp; Penalti</b></td><td>Skor = poin ✅ − (poin ❌ × faktor penalti). Detail per item (1a–14) ada di Panel Checklist; item gagal berulang = pola kelemahanmu di Skill Feedback.</td></tr>
+      <tr><td><b>Override</b></td><td>Aturan keras yang membatalkan setup: CHoCH 1h/4h berlawanan, 1d+4h berlawanan, harga di luar ±2σ VWAP, skor &lt; 40%. Override aktif = NO TRADE/WAIT tanpa negosiasi.</td></tr>
+      <tr><td><b>Jam WIB</b></td><td>Jam header dan semua cap waktu memakai Asia/Jakarta (WIB), selalu.</td></tr>
+    </table>
+  </div>
+
+  <div class="sec">Scanner, Preset &amp; Auto-Strong</div>
+  <div class="card">
+    <table>
+      <tr><td style="width:180px"><b>Preset</b></td><td>Di Pengaturan: <b>Seimbang</b> (default plan), <b>Selektif</b> (vol ≥ $10jt, spread ≤ 0,1%, R:R ≥ 2,0 — sinyal langka berkualitas), <b>Agresif</b> (banyak sinyal untuk belajar). Klik preset → langsung tersimpan; bobot checklist tidak diubah preset.</td></tr>
+      <tr><td><b>0 = tanpa filter</b></td><td>Min Volume / Max Spread diisi 0 berarti tanpa filter. Hati-hati: Max Spread 0,01% menyaring hampir semua pair (tersisa ±2) — itu penyebab klasik “scan cuma 2 token”.</td></tr>
+      <tr><td><b>Pasar Spot / Futures</b></td><td>Pemilih pasar di toolbar Scanner: <b>Spot</b> atau <b>Futures USDT-M</b>. Berlaku untuk scanner dan Analisa Pair sekaligus; depth Futures dikalikan quanto_multiplier. Ganti pasar = scan ulang otomatis.</td></tr>
+      <tr><td><b>Auto-Strong</b></td><td>Bila toggle aktif, setiap setup 🟢 Strong hasil scan otomatis tercatat OPEN di Skill Feedback dengan Entry/SL/TP engine, lalu selesai otomatis saat kena TP/SL (maks 48 jam). Anti-dobel per pair+arah, cooldown 4 jam.</td></tr>
+      <tr><td><b>Interval Auto-scan</b></td><td>15–3600 detik di Pengaturan (300 = 5 menit). Default OFF demi hemat kuota API; nyalakan bila perlu pantauan berkala.</td></tr>
+    </table>
+  </div>
+
+  <div class="sec">Penyimpanan Data &amp; Troubleshooting</div>
+  <div class="card">
+    <table>
+      <tr><td style="width:180px"><b>Mode 1 File (localStorage)</b></td><td>Semua data (jurnal, riwayat, pengaturan) tersimpan di browser ini saja. Ekspor Backup JSON secara berkala; impor kembali di perangkat/browser lain.</td></tr>
+      <tr><td><b>Mode D1 via Worker</b></td><td>Data tersimpan di Cloudflare D1 dan tersinkron antar-perangkat; GTI (Jalur A) aktif sebagai konfirmasi silang. Tanpa Worker, GTI otomatis fallback ke Jalur B (Spot) — itu normal, bukan error.</td></tr>
+      <tr><td><b>Scan sedikit / kosong</b></td><td>Cek baris Funnel. Prefilter 0 → longgarkan Min Volume / Max Spread (0 = tanpa filter). Tabel kosong total → lihat pesan hint di bawah Funnel.</td></tr>
+      <tr><td><b>Chart nge-zoom saat digeser</b></td><td>Aktifkan tombol <b>✋ Geser chart</b> di bawah timeframe. Mode Zoom kotak hanya bila kamu ingin menandai area.</td></tr>
+      <tr><td><b>Tidak pernah Strong</b></td><td>Normal — Strong memang langka (di backtest 656 keputusan historis pun maksimum skor 59%). Jangan turunkan threshold demi memaksa sinyal; kualitas lebih penting daripada jumlah.</td></tr>
+      <tr><td><b>Data hilang</b></td><td>Pindah browser/perangkat = mulai kosong di mode localStorage. Impor file Backup JSON dari Pengaturan.</td></tr>
+    </table>
+    <div class="note" style="margin-top:10px">Dashboard ini alat bantu keputusan berbasis data publik Gate.io — bukan nasihat investasi dan tidak mengeksekusi order. Keputusan akhir selalu milikmu.</div>
+  </div>
+</section>
 </main>
 <footer>Scalping Decision Support Dashboard · Data publik Gate.io · Bukan nasihat investasi</footer>
 <script>
@@ -427,7 +518,7 @@ function normPair(p){ return String(p||"").trim().toUpperCase().replace("/","_")
 const DEFAULT_SETTINGS = {
   min_quote_volume: 5000000, max_spread_pct: 0.20, min_depth_05pct: 20000, min_pair_age_days: 30,
   penalty_factor: 1.0, score_strong: 80, score_moderate: 60, score_weak: 40,
-  max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true, auto_exec_strong: true, tier3_limit: 50, autoscan_interval_sec: 60,
+  max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true, auto_exec_strong: true, tier3_limit: 50, autoscan_interval_sec: 60, market: "spot",
   weights: {"1a":2,"1b":2,"1c":2,"1d":2,"1e":1,"2":2,"3":3,"4":2,"5":1,"6":1,"7":1,"8":1,"9":1,"10":2,"11":1,"12":2,"13":1,"14":1}
 };
 const CHECKLIST_META = [
@@ -462,32 +553,51 @@ async function fetchJson(url, opts = {}, retries = 2){
 
 /* ---------------- Jalur B: Gate Spot REST ---------------- */
 const SPOT = "https://api.gateio.ws/api/v4";
+function curMarket(){ return (S.settings && S.settings.market === "futures") ? "futures" : "spot"; }
+async function futuresMultipliers(){
+  const key = "futures:mults";
+  const c = cacheGet(key, TTL.pairs); if(c) return c;
+  try{
+    const raw = await fetchJson(SPOT + "/futures/usdt/contracts");
+    const m = {}; for(const x of raw){ if(x && x.name) m[x.name] = parseFloat(x.quanto_multiplier || 0) || 0; }
+    if(Object.keys(m).length){ cacheSet(key, m); return m; }
+  }catch(e){}
+  return {};
+}
+function syncMarketUI(){ const sel = $("marketSel"); if(sel) sel.value = curMarket(); }
 async function gateTickers(force = false){
-  const key = "spot:tickers";
+  const mkt = curMarket(), key = mkt + ":tickers";
   if(!force){ const c = cacheGet(key, TTL.tickers); if(c) return c; }
-  const raw = await fetchJson(SPOT + "/spot/tickers");
+  const raw = await fetchJson(SPOT + (mkt === "futures" ? "/futures/usdt/tickers" : "/spot/tickers"));
   const out = [];
   for(const t of raw){
     try{
+      const pair = t.currency_pair || t.contract; if(!pair) continue;
       const last = parseFloat(t.last || 0), bid = parseFloat(t.highest_bid || 0), ask = parseFloat(t.lowest_ask || 0);
       let spread = 999;
       if(last > 0 && ask > 0 && bid > 0) spread = Math.max((ask-bid)/last*100, 0);
-      out.push({ pair: t.currency_pair, base: t.currency_pair.split("_")[0], quote: t.currency_pair.split("_").slice(-1)[0],
+      out.push({ pair, base: pair.split("_")[0], quote: pair.split("_").slice(-1)[0],
         last, bid, ask, spread_pct: spread, change_pct: parseFloat(t.change_percentage || 0),
-        quote_volume: parseFloat(t.quote_volume || 0), base_volume: parseFloat(t.base_volume || 0),
+        quote_volume: parseFloat(t.quote_volume || t.volume_24h_quote || 0), base_volume: parseFloat(t.base_volume || t.volume_24h_base || 0),
         high_24h: parseFloat(t.high_24h || 0), low_24h: parseFloat(t.low_24h || 0) });
     }catch(e){ /* abaikan baris rusak */ }
   }
   cacheSet(key, out); return out;
 }
 async function gateCandles(pair, interval, limit = 220, force = false){
-  const key = `spot:candles:${pair}:${interval}:${limit}`;
+  const mkt = curMarket(), key = `${mkt}:candles:${pair}:${interval}:${limit}`;
   if(!force){ const c = cacheGet(key, TTL[interval] || 120); if(c) return c; }
-  const u = `${SPOT}/spot/candlesticks?currency_pair=${encodeURIComponent(pair)}&interval=${interval}&limit=${Math.min(limit,1000)}`;
-  const raw = await fetchJson(u);
   const rows = [];
-  for(const c of raw){ // [ts, quoteVol, close, high, low, open, baseVol, closed]
-    try{ rows.push({ time: parseInt(c[0],10)*1000, close: parseFloat(c[2]), high: parseFloat(c[3]), low: parseFloat(c[4]), open: parseFloat(c[5]), volume: parseFloat(c[6]) }); }catch(e){}
+  if(mkt === "futures"){
+    const raw = await fetchJson(`${SPOT}/futures/usdt/candlesticks?contract=${encodeURIComponent(pair)}&interval=${interval}&limit=${Math.min(limit,1000)}`);
+    for(const c of raw){ // {t, v(kontrak), c, h, l, o, sum}
+      try{ rows.push({ time: parseInt(c.t,10)*1000, close: parseFloat(c.c), high: parseFloat(c.h), low: parseFloat(c.l), open: parseFloat(c.o), volume: parseFloat(c.v) }); }catch(e){}
+    }
+  }else{
+    const raw = await fetchJson(`${SPOT}/spot/candlesticks?currency_pair=${encodeURIComponent(pair)}&interval=${interval}&limit=${Math.min(limit,1000)}`);
+    for(const c of raw){ // [ts, quoteVol, close, high, low, open, baseVol, closed]
+      try{ rows.push({ time: parseInt(c[0],10)*1000, close: parseFloat(c[2]), high: parseFloat(c[3]), low: parseFloat(c[4]), open: parseFloat(c[5]), volume: parseFloat(c[6]) }); }catch(e){}
+    }
   }
   rows.sort((a,b) => a.time - b.time);
   const df = { time: [], open: [], high: [], low: [], close: [], volume: [] };
@@ -496,17 +606,25 @@ async function gateCandles(pair, interval, limit = 220, force = false){
   return df;
 }
 async function gateOrderBook(pair, limit = 25, force = false){
-  const key = `spot:ob:${pair}:${limit}`;
+  const mkt = curMarket(), key = `${mkt}:ob:${pair}:${limit}`;
   if(!force){ const c = cacheGet(key, TTL.orderbook); if(c) return c; }
-  const raw = await fetchJson(`${SPOT}/spot/order_book?currency_pair=${encodeURIComponent(pair)}&limit=${limit}`);
-  const bids = (raw.bids || []).map(p => [parseFloat(p[0]), parseFloat(p[1])]);
-  const asks = (raw.asks || []).map(p => [parseFloat(p[0]), parseFloat(p[1])]);
+  let bids, asks, mult = 1;
+  if(mkt === "futures"){
+    const raw = await fetchJson(`${SPOT}/futures/usdt/order_book?contract=${encodeURIComponent(pair)}&limit=${limit}`);
+    bids = (raw.bids || []).map(p => [parseFloat(p.p), parseFloat(p.s)]);
+    asks = (raw.asks || []).map(p => [parseFloat(p.p), parseFloat(p.s)]);
+    const mults = await futuresMultipliers(); mult = mults[pair] || 0;
+  }else{
+    const raw = await fetchJson(`${SPOT}/spot/order_book?currency_pair=${encodeURIComponent(pair)}&limit=${limit}`);
+    bids = (raw.bids || []).map(p => [parseFloat(p[0]), parseFloat(p[1])]);
+    asks = (raw.asks || []).map(p => [parseFloat(p[0]), parseFloat(p[1])]);
+  }
   if(!bids.length || !asks.length) return {};
   const mid = (bids[0][0] + asks[0][0]) / 2;
   const band = mid * 0.005;
-  const depth = Math.min(
-    bids.filter(p => p[0] >= mid-band).reduce((s,p) => s + p[0]*p[1], 0),
-    asks.filter(p => p[0] <= mid+band).reduce((s,p) => s + p[0]*p[1], 0));
+  const depth = mult > 0 ? Math.min(
+    bids.filter(p => p[0] >= mid-band).reduce((s,p) => s + p[0]*p[1], 0) * mult,
+    asks.filter(p => p[0] <= mid+band).reduce((s,p) => s + p[0]*p[1], 0) * mult) : 0;
   const out = { best_bid: bids[0][0], best_ask: asks[0][0], mid, spread_pct: mid ? (asks[0][0]-bids[0][0])/mid*100 : 999,
     depth_05pct: depth, bids: bids.slice(0,10), asks: asks.slice(0,10) };
   cacheSet(key, out); return out;
@@ -1356,7 +1474,7 @@ function statusBadge(st){
 }
 function scoreColor(p){ return p >= 80 ? "#26A69A" : p >= 60 ? "#FFCA28" : p >= 40 ? "#FF9800" : "#EF5350"; }
 function showPage(name){
-  const pages = ["scanner","pair","skill","settings"];
+  const pages = ["scanner","pair","skill","settings","info"];
   if(!pages.includes(name)) name = "scanner";
   for(const p of pages) $("page-" + p).hidden = p !== name;
   document.querySelectorAll("#mainNav .navbtn").forEach(b => b.classList.toggle("on", b.dataset.page === name));
@@ -1576,7 +1694,7 @@ async function loadPairList(){
   pairTickers = all.filter(t => t.quote === "USDT" && t.last > 0).sort((a,b) => b.quote_volume - a.quote_volume);
   $("pairsList").innerHTML = pairTickers.slice(0, 600).map(t => `<option value="${esc(t.pair)}">`).join("");
   const pill = $("statusSpot");
-  pill.textContent = `Jalur B · Spot ● ${all.length} pair`;
+  pill.textContent = `Jalur B · ${curMarket() === "futures" ? "Futures" : "Spot"} ● ${all.length} ${curMarket() === "futures" ? "kontrak" : "pair"}`;
   pill.className = "pill g";
   cacheInfo();
   renderTickerTape();
@@ -1843,6 +1961,7 @@ async function collectAndSaveSettings(){
     min_pair_age_days: num("set-age", DEFAULT_SETTINGS.min_pair_age_days),
     tier3_limit: Math.round(num("set-tier3", DEFAULT_SETTINGS.tier3_limit || 50)),
     autoscan_interval_sec: Math.max(15, Math.min(3600, Math.round(num("set-autoint", DEFAULT_SETTINGS.autoscan_interval_sec || 60)))),
+    market: S.settings.market === "futures" ? "futures" : "spot",
     penalty_factor: num("set-penalty", DEFAULT_SETTINGS.penalty_factor),
     score_strong: num("set-strong", DEFAULT_SETTINGS.score_strong),
     score_moderate: num("set-mod", DEFAULT_SETTINGS.score_moderate),
@@ -1942,6 +2061,7 @@ async function init(){
   updateAutoLabel();
   renderSettingsForm();
   markPreset();
+  syncMarketUI();
   renderScanner();
   renderSkill();
   cacheInfo();
@@ -1963,6 +2083,13 @@ function bindEvents(){
   $("btnScan").addEventListener("click", () => doScan(true));
   $("btnClearCache").addEventListener("click", () => { memCache.clear(); scanFull = {}; cacheInfo(); });
   $("autoScan").addEventListener("change", e => setAuto(e.target.checked, e.target.checked));
+  $("marketSel").addEventListener("change", async e => {
+    S.settings.market = e.target.value;
+    lsMirror(); await persistSettings();
+    syncMarketUI();
+    loadPairList().catch(() => {});
+    doScan(true);
+  });
   $("scanFilter").addEventListener("change", renderScanner);
   $("btnAnalyze").addEventListener("click", () => analyzeCurrent(true));
   $("pairInput").addEventListener("keydown", e => { if(e.key === "Enter") analyzeCurrent(true); });
@@ -2037,5 +2164,5 @@ window.addEventListener("resize", () => {
 bindEvents();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72a72c48b8ecec2',t:'MTc5ODczMjMxNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72a72c48b8ecec2',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72b0d77fccaceca',t:'MTc5ODczODY1MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72b0d77fccaceca',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
