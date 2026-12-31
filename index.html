@@ -334,6 +334,13 @@ details.card summary{cursor:pointer}
   <div class="note">Tersimpan ke D1 (via Worker) atau localStorage bila API tidak tersedia · berlaku untuk Scanner &amp; engine penilaian</div>
   <div class="grid2" style="margin-top:12px;align-items:start">
     <div class="card">
+      <div class="sec" style="margin-top:0">Preset Pengaturan</div>
+      <div class="pillrow" id="presetRow" style="margin-bottom:12px">
+        <button class="tfbtn" type="button" data-preset="seimbang">Seimbang (default plan)</button>
+        <button class="tfbtn" type="button" data-preset="selektif">Selektif</button>
+        <button class="tfbtn" type="button" data-preset="agresif">Agresif</button>
+        <span class="note" style="margin:0">Klik preset → terisi &amp; langsung tersimpan (bobot checklist tidak diubah).</span>
+      </div>
       <div class="sec" style="margin-top:0">Pre-Filter Scanner</div>
       <label>Min Volume 24h (USD) — 0 = tanpa filter</label><input id="set-minvol" type="number" step="500000" style="width:100%">
       <label>Max Spread (%) — 0 = tanpa filter</label><input id="set-spread" type="number" step="0.01" style="width:100%">
@@ -1805,6 +1812,27 @@ function updateWeightTotal(){
   for(const [id] of CHECKLIST_META){ const el = $("w_" + id); if(!el) continue; const v = parseInt(el.value || "0", 10) || 0; tot += v; if(id !== "1e") totNo5 += v; }
   $("weightTotal").textContent = `${tot} poin (tanpa 5m: ${totNo5})`;
 }
+const PRESETS = {
+  seimbang: { min_quote_volume: 5000000, max_spread_pct: 0.20, min_depth_05pct: 20000, min_pair_age_days: 30, tier3_limit: 50, autoscan_interval_sec: 300, penalty_factor: 1.0, score_strong: 80, score_moderate: 60, score_weak: 40, max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true, auto_exec_strong: true },
+  selektif: { min_quote_volume: 10000000, max_spread_pct: 0.10, min_depth_05pct: 50000, min_pair_age_days: 30, tier3_limit: 30, autoscan_interval_sec: 300, penalty_factor: 1.5, score_strong: 85, score_moderate: 65, score_weak: 45, max_sl_atr: 1.5, min_rr: 2.0, use_5m: true, gti_confirm: true, auto_exec_strong: true },
+  agresif: { min_quote_volume: 1000000, max_spread_pct: 0.30, min_depth_05pct: 10000, min_pair_age_days: 30, tier3_limit: 80, autoscan_interval_sec: 60, penalty_factor: 0.8, score_strong: 75, score_moderate: 55, score_weak: 35, max_sl_atr: 2.5, min_rr: 1.5, use_5m: true, gti_confirm: false, auto_exec_strong: true }
+};
+function markPreset(){
+  const st = S.settings, keys = ["min_quote_volume","max_spread_pct","min_depth_05pct","tier3_limit","autoscan_interval_sec","penalty_factor","score_strong","score_moderate","score_weak","max_sl_atr","min_rr","use_5m","gti_confirm","auto_exec_strong"];
+  const match = Object.keys(PRESETS).find(n => keys.every(k => Number(st[k] ?? PRESETS[n][k]) === Number(PRESETS[n][k])));
+  document.querySelectorAll("#presetRow .tfbtn").forEach(b => b.classList.toggle("on", b.dataset.preset === match));
+}
+async function applyPreset(name){
+  const p = PRESETS[name]; if(!p) return;
+  const set = (id, v) => { const el = $(id); if(el) el.value = v; };
+  set("set-minvol", p.min_quote_volume); set("set-spread", p.max_spread_pct); set("set-depth", p.min_depth_05pct);
+  set("set-age", p.min_pair_age_days); set("set-tier3", p.tier3_limit); set("set-autoint", p.autoscan_interval_sec);
+  set("set-penalty", p.penalty_factor); set("set-strong", p.score_strong); set("set-mod", p.score_moderate);
+  set("set-weak", p.score_weak); set("set-maxsl", p.max_sl_atr); set("set-minrr", p.min_rr);
+  $("set-use5").checked = !!p.use_5m; $("set-gti").checked = !!p.gti_confirm; $("set-autoexec").checked = !!p.auto_exec_strong;
+  await collectAndSaveSettings();
+  markPreset();
+}
 async function collectAndSaveSettings(){
   const num = (id, fb) => { const v = parseFloat($(id).value); return isNum(v) ? v : fb; };
   const weights = {};
@@ -1913,6 +1941,7 @@ async function init(){
   await loadState();
   updateAutoLabel();
   renderSettingsForm();
+  markPreset();
   renderScanner();
   renderSkill();
   cacheInfo();
@@ -1978,6 +2007,7 @@ function bindEvents(){
   });
   $("btnClearDemo").addEventListener("click", async () => { await clearDemoTrades(); renderSkill(); });
   $("btnSaveSettings").addEventListener("click", collectAndSaveSettings);
+  document.querySelectorAll("#presetRow .tfbtn").forEach(b => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
   $("btnExportData").addEventListener("click", exportBackup);
   $("btnImportData").addEventListener("click", () => $("importFile").click());
   $("importFile").addEventListener("change", e => {
@@ -2007,5 +2037,5 @@ window.addEventListener("resize", () => {
 bindEvents();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72a54464d6eda32',t:'MTc5ODczMTA2NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72a54464d6eda32',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72a72c48b8ecec2',t:'MTc5ODczMjMxNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72a72c48b8ecec2',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
