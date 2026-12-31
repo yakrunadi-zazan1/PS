@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scalping DSS · Gate.io</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+:root{
+  --bg:#060a12; --bg2:#0a101c; --panel:#0e1622; --panel2:#0b1220; --line:#1c2a3d; --line2:#273950;
+  --txt:#e8eff7; --mut:#8496ad; --grn:#2dd4bf; --grn2:#34d399; --red:#f87171; --yel:#fbbf24; --blu:#38bdf8;
+}
+*{box-sizing:border-box}
+::selection{background:rgba(45,212,191,.35)}
+body{
+  margin:0; color:var(--txt); font-size:14px; font-variant-numeric:tabular-nums;
+  font-family:ui-sans-system, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background:
+    radial-gradient(1100px 520px at 88% -12%, rgba(45,212,191,.13), transparent 60%),
+    radial-gradient(900px 480px at -12% -4%, rgba(56,189,248,.11), transparent 55%),
+    linear-gradient(rgba(148,184,255,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,184,255,.035) 1px, transparent 1px),
+    var(--bg);
+  background-size:auto, auto, 44px 44px, 44px 44px, auto;
+  min-height:100vh;
+}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#22344c;border-radius:6px;border:2px solid var(--bg)}
+::-webkit-scrollbar-track{background:transparent}
+header{
+  position:sticky; top:0; z-index:50;
+  display:flex; flex-wrap:wrap; gap:12px; align-items:center;
+  padding:11px 20px;
+  background:rgba(7,11,19,.86); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+header::after{content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px;
+  background:linear-gradient(90deg, transparent, rgba(45,212,191,.55), rgba(56,189,248,.45), transparent);}
+.brandwrap{display:flex; align-items:center; gap:11px}
+.brandlogo{display:block; filter:drop-shadow(0 4px 14px rgba(45,212,191,.35))}
+.brand{font-weight:800; letter-spacing:.14em; font-size:1rem; line-height:1.1;
+  background:linear-gradient(90deg,#5eead4,#38bdf8); -webkit-background-clip:text; background-clip:text; color:transparent;}
+.brand-sub{font-size:.62rem; color:#6d82a0; letter-spacing:.24em; margin-top:2px}
+nav{display:flex; gap:7px; flex-wrap:wrap; margin-left:10px}
+.navbtn{
+  display:inline-flex; align-items:center; gap:7px;
+  background:rgba(148,184,255,.05); color:#b9c9dc; border:1px solid var(--line);
+  border-radius:10px; padding:8px 13px; cursor:pointer; font-size:.86rem; font-weight:600;
+  transition:all .18s ease;
+}
+.navbtn svg{width:16px;height:16px;flex:0 0 auto}
+.navbtn:hover{border-color:#35607a; color:#fff; background:rgba(45,212,191,.08)}
+.navbtn.on{
+  background:linear-gradient(135deg, rgba(20,184,166,.22), rgba(14,165,233,.16));
+  color:#7df9e8; border-color:rgba(45,212,191,.55); font-weight:700;
+  box-shadow:inset 0 0 0 1px rgba(45,212,191,.12), 0 4px 18px rgba(13,148,136,.25);
+}
+.pill{
+  display:inline-flex; align-items:center; gap:5px;
+  padding:3px 10px; border-radius:999px; font-size:.7rem; font-weight:700; letter-spacing:.02em;
+  border:1px solid #2b3d55; background:rgba(148,184,255,.06); color:#9db4cc; white-space:nowrap;
+  font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.pill.g{background:rgba(52,211,153,.12); color:#5eead4; border-color:rgba(52,211,153,.45)}
+.pill.y{background:rgba(251,191,36,.12); color:#fcd34d; border-color:rgba(251,191,36,.4)}
+.pill.r{background:rgba(248,113,113,.12); color:#fca5a5; border-color:rgba(248,113,113,.42)}
+.pill.b{background:rgba(56,189,248,.12); color:#7dd3fc; border-color:rgba(56,189,248,.42)}
+#utcClock{color:#7dd3fc; border-color:rgba(56,189,248,.3)}
+#tickerTapeWrap{
+  height:34px; overflow:hidden; position:relative;
+  background:rgba(8,13,22,.72); border-bottom:1px solid rgba(28,42,61,.8);
+}
+#tickerTape{display:flex; align-items:center; gap:20px; width:max-content; padding:7px 0; animation:tape 48s linear infinite}
+#tickerTapeWrap:hover #tickerTape{animation-play-state:paused}
+.tape-item{font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.74rem; color:#8ba1bc; white-space:nowrap}
+.tape-item b{color:#dbe7f5; font-weight:700}
+.tape-sep{color:#2dd4bf; opacity:.55; font-size:.7rem}
+@keyframes tape{from{transform:translateX(0)} to{transform:translateX(-50%)}}
+main{max-width:1560px; margin:0 auto; padding:22px 20px 44px}
+h2{margin:2px 0 4px; font-size:1.6rem; font-weight:800; letter-spacing:-.02em; display:flex; align-items:center; gap:11px}
+.h2-ico{
+  display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:11px; flex:0 0 auto;
+  background:linear-gradient(135deg, rgba(45,212,191,.18), rgba(56,189,248,.12));
+  border:1px solid rgba(45,212,191,.35); color:#5eead4;
+  box-shadow:0 4px 16px rgba(13,148,136,.18);
+}
+.h2-ico svg{width:20px;height:20px}
+h3{font-size:1rem}
+.note{font-size:.75rem; color:#7e93ad; line-height:1.5}
+.card{
+  background:linear-gradient(180deg, #101a29, #0c1421);
+  border:1px solid var(--line); border-radius:15px; padding:13px 15px; margin-bottom:10px;
+  box-shadow:0 10px 28px rgba(0,0,0,.32), inset 0 1px 0 rgba(148,184,255,.05);
+}
+.grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:11px}
+.grid6{display:grid; grid-template-columns:repeat(6,1fr); gap:11px}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:15px}
+@media(max-width:1100px){.grid4,.grid6{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+.tfcard{
+  position:relative; overflow:hidden;
+  background:linear-gradient(160deg, #111c2d, #0b1320);
+  border:1px solid var(--line); border-left:4px solid #41597a; border-radius:14px;
+  padding:12px 14px; min-height:96px;
+  box-shadow:0 8px 22px rgba(0,0,0,.3); transition:transform .16s ease, border-color .16s ease;
+}
+.tfcard:hover{transform:translateY(-2px)}
+.tf-bull{border-left-color:#2dd4bf; box-shadow:0 8px 22px rgba(13,148,136,.22)}
+.tf-bear{border-left-color:#f87171; box-shadow:0 8px 22px rgba(190,40,60,.18)}
+.tf-label{font-size:.68rem; color:#7e93ad; font-weight:800; letter-spacing:.16em}
+.tf-bias{font-size:1.28rem; font-weight:800; letter-spacing:.01em; margin:4px 0 3px}
+.tfcard .note{font-size:.74rem}
+.up{color:#3ddbb9}.down{color:#fb8a8a}.neu{color:#93a9c2}
+button{
+  background:rgba(148,184,255,.06); color:#d7e5f4; border:1px solid #2a3e58;
+  border-radius:10px; padding:9px 15px; cursor:pointer; font-size:.88rem; font-weight:600;
+  transition:all .16s ease; display:inline-flex; align-items:center; gap:7px;
+}
+button:hover{border-color:rgba(45,212,191,.6); color:#fff; background:rgba(45,212,191,.09); transform:translateY(-1px)}
+button:active{transform:translateY(0)}
+button.pri{
+  background:linear-gradient(135deg,#14b8a6,#22d3ee); border-color:transparent; color:#03302a; font-weight:800;
+  box-shadow:0 6px 20px rgba(20,184,166,.35), inset 0 1px 0 rgba(255,255,255,.35);
+}
+button.pri:hover{filter:brightness(1.08); color:#03302a; background:linear-gradient(135deg,#14b8a6,#22d3ee)}
+button:disabled{opacity:.55; cursor:wait; transform:none}
+input,select{
+  background:#0a1220; color:#e8eff7; border:1px solid #263b57; border-radius:10px;
+  padding:9px 11px; font-size:.9rem; transition:border-color .15s ease, box-shadow .15s ease;
+}
+input:focus,select:focus{outline:none; border-color:rgba(45,212,191,.65); box-shadow:0 0 0 3px rgba(45,212,191,.15)}
+input[type=checkbox]{width:auto; accent-color:#14b8a6}
+label{font-size:.8rem; color:#a5bcd6; display:block; margin:9px 0 4px; font-weight:600}
+table{width:100%; border-collapse:collapse; font-size:.84rem}
+th{
+  text-align:left; color:#7188a5; font-weight:700; font-size:.68rem; letter-spacing:.13em; text-transform:uppercase;
+  padding:9px 8px; border-bottom:1px solid var(--line2); white-space:nowrap;
+}
+td{padding:10px 8px; border-bottom:1px solid rgba(28,42,61,.55); vertical-align:middle; color:#c9daec}
+tbody tr{transition:background .13s ease}
+tbody tr:hover td{background:rgba(45,212,191,.045)}
+a{color:#67e8f9; text-decoration:none; font-weight:700; font-size:.8rem; cursor:pointer}
+a:hover{text-decoration:underline}
+.scorebar{height:8px; background:#152238; border-radius:999px; overflow:hidden; margin:4px 0; min-width:280px; box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+.scorefill{height:100%; border-radius:999px; transition:width .4s ease}
+.sec{
+  display:flex; align-items:center; gap:9px;
+  font-size:.78rem; font-weight:800; color:#5eead4; letter-spacing:.13em; text-transform:uppercase; margin:18px 0 9px;
+}
+.sec::before{content:""; width:4px; height:15px; border-radius:2px; flex:0 0 auto;
+  background:linear-gradient(180deg,#2dd4bf,#0ea5e9); box-shadow:0 0 10px rgba(45,212,191,.5)}
+.recbox{
+  font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:.79rem; line-height:1.7;
+  background:linear-gradient(180deg,#0a111c,#080e18); border:1px solid #1f3249; border-radius:14px;
+  padding:15px 17px; color:#cfe2f2; white-space:pre-wrap; margin-bottom:10px;
+  box-shadow:inset 0 1px 0 rgba(148,184,255,.05), 0 8px 22px rgba(0,0,0,.3);
+}
+.insight{
+  border-left:3px solid #2dd4bf; background:linear-gradient(90deg, rgba(45,212,191,.09), rgba(45,212,191,.02));
+  padding:10px 14px; border-radius:0 11px 11px 0; margin:7px 0; font-size:.86rem; color:#d9e8f6;
+}
+.insight.err{border-left-color:#f87171; background:linear-gradient(90deg, rgba(248,113,113,.1), rgba(248,113,113,.02))}
+.row{display:flex; gap:10px; flex-wrap:wrap; align-items:end}
+.row>*{flex:0 0 auto}
+.pillrow{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.tfbtn.on{background:linear-gradient(135deg, rgba(14,165,233,.25), rgba(45,212,191,.15)); color:#7dd3fc; border-color:rgba(56,189,248,.55); font-weight:800}
+.chk-id{color:#67e8f9; font-weight:800; font-family:ui-monospace, Menlo, monospace}
+.chk-det{color:#7e93ad; font-size:.74rem; margin-top:1px}
+#scanProgress{background:#0a111c; border:1px solid #1f3249; border-radius:12px; padding:11px 15px; font-size:.8rem; color:#9fb3c8; max-height:190px; overflow:auto; font-family:ui-monospace, Menlo, monospace}
+#scanProgress div{margin:2px 0}
+#chart{
+  background:#0a111c; border:1px solid var(--line); border-radius:16px; padding:6px;
+  box-shadow:0 14px 36px rgba(0,0,0,.4), inset 0 1px 0 rgba(148,184,255,.05); overflow:hidden;
+}
+.spin{display:inline-block; width:14px; height:14px; border:2px solid #2b3f55; border-top-color:#2dd4bf; border-radius:50%; animation:sp 1s linear infinite; vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+footer{text-align:center; color:#4d637f; font-size:.72rem; padding:20px; letter-spacing:.04em}
+.kpi{position:relative; overflow:hidden}
+.kpi::before{content:""; position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg, transparent, rgba(45,212,191,.65), rgba(56,189,248,.5), transparent)}
+.kpi .v{font-size:1.12rem; font-weight:800; letter-spacing:-.01em; margin-top:2px}
+details.card summary{cursor:pointer}
+.wgrid{display:grid; grid-template-columns:1fr 1fr; gap:2px 16px}
+@media(max-width:800px){.wgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brandwrap"><svg class="brandlogo" width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lgBrand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#lgBrand)"/><g stroke="#04241f" stroke-width="2.4" stroke-linecap="round"><path d="M13.5 21v10M23.5 15v13M33.5 11v12"/></g><g fill="#04241f"><rect x="10.5" y="24" width="6" height="8" rx="1.2"/><rect x="20.5" y="18" width="6" height="10" rx="1.2"/><rect x="30.5" y="14" width="6" height="9" rx="1.2"/></g><path d="M7 31 L19 23 L27 26 L41 12" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 12 H41 V19" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="brand">SCALPING · DSS</div><div class="brand-sub">DECISION SUPPORT · GATE.IO</div></div></div>
+  <nav id="mainNav">
+    <button class="navbtn" data-page="scanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg><span>Scanner</span></button>
+    <button class="navbtn" data-page="pair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4M7 15v4M12 2v4M12 13v5M17 4v4M17 16v4"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="9.5" y="6" width="5" height="7" rx="1"/><rect x="14.5" y="8" width="5" height="8" rx="1"/></svg><span>Analisa Pair</span></button>
+    <button class="navbtn" data-page="skill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 L9 11 L13 14 L20 5"/><path d="M14 5 H20 V11"/><path d="M4 20 H20"/></svg><span>Skill Feedback</span></button>
+    <button class="navbtn" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="15" cy="7" r="2.4" fill="#0a101c"/><circle cx="9" cy="12" r="2.4" fill="#0a101c"/><circle cx="17" cy="17" r="2.4" fill="#0a101c"/></svg><span>Pengaturan</span></button>
+  </nav>
+  <span style="flex:1"></span>
+  <span class="pill" id="statusSpot">Jalur B · …</span>
+  <span class="pill" id="statusGti">Jalur A · …</span>
+  <span class="pill b" id="statusApi">Data · …</span>
+  <span class="pill b" id="utcClock">--:--:-- UTC</span>
+  <label style="margin:0;display:flex;gap:6px;align-items:center;font-size:.82rem">Auto-scan 60s <input type="checkbox" id="autoScan"></label>
+</header>
+<div id="tickerTapeWrap" aria-hidden="true"><div id="tickerTape"></div></div>
+<main>
+<!-- ================= SCANNER ================= -->
+<section id="page-scanner">
+  <h2><span class="h2-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></span>Market Scanner</h2>
+  <div class="note">Pre-filter likuiditas → checklist multi-TF → skor &amp; override → ranking kandidat · Entry 15m · TP 1h · override CHoCH 1h/4h</div>
+  <div class="row" style="margin:12px 0">
+    <button class="pri" id="btnScan">🔄 Scan Sekarang</button>
+    <span class="pill" id="scanMode">MANUAL</span>
+    <span class="note">Scan terakhir (UTC): <b id="scanLast" style="color:#dbe7f2">—</b></span>
+    <span class="note">Kandidat: <b id="scanCount" style="color:#4db6ac">0</b> pair</span>
+    <span class="note" id="cacheInfo"></span>
+    <button id="btnClearCache">🧹 Bersihkan Cache</button>
+  </div>
+  <div id="scanProgress" hidden></div>
+  <div class="pillrow" style="margin:12px 0" id="scanFilter">
+    <label style="margin:0"><input type="radio" name="scanf" value="all" checked> Semua</label>
+    <label style="margin:0"><input type="radio" name="scanf" value="Strong"> 🟢 Strong</label>
+    <label style="margin:0"><input type="radio" name="scanf" value="Moderate"> 🟡 Moderate</label>
+    <label style="margin:0"><input type="radio" name="scanf" value="Weak"> 🟠 Weak</label>
+    <label style="margin:0"><input type="radio" name="scanf" value="rejected"> 🔴 Ditolak</label>
+  </div>
+  <div class="grid4" id="scanKpis"></div>
+  <div class="card" id="scanTableWrap" style="overflow-x:auto"><div class="note">Belum ada hasil scan. Tekan <b>Scan Sekarang</b> atau aktifkan Auto-scan di header.</div></div>
+</section>
+
+<!-- ================= ANALISA PAIR ================= -->
+<section id="page-pair" hidden>
+  <h2><span class="h2-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4M7 15v4M12 2v4M12 13v5M17 4v4M17 16v4"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="9.5" y="6" width="5" height="7" rx="1"/><rect x="14.5" y="8" width="5" height="8" rx="1"/></svg></span>Analisa Pair</h2>
+  <div class="note">Top-down: 1d bias → 4h struktur → 1h konteks/TP → <b>15m entry</b> · 5m zoom opsional</div>
+  <div class="row" style="margin:12px 0">
+    <div style="flex:1;min-width:240px"><label>Pair Spot (USDT)</label><input id="pairInput" list="pairsList" value="BTC_USDT" style="width:100%" placeholder="BTC_USDT"><datalist id="pairsList"></datalist></div>
+    <button class="pri" id="btnAnalyze">🔍 Analisa Sekarang</button>
+    <button id="btnSaveRec">💾 Simpan Rekomendasi</button>
+  </div>
+  <div class="note" id="pairMsg"></div>
+  <div class="grid4" id="tfCards" style="margin-top:10px"></div>
+  <div class="grid6" id="kpiRow" style="margin-top:10px"></div>
+  <div class="sec">Chart Utama &amp; Overlay SMC/ICT</div>
+  <div class="pillrow" id="chartTfBtns"></div>
+  <div id="chart" style="margin-top:8px"></div>
+  <div class="grid2" style="margin-top:14px">
+    <div>
+      <div class="sec">Panel Checklist</div>
+      <div class="card" id="checkScoreCard"><span class="note">Belum ada analisa.</span></div>
+      <div class="card" id="checkTableWrap" style="overflow-x:auto"></div>
+      <div id="overrideWrap"></div>
+    </div>
+    <div>
+      <div class="sec">Panel Rekomendasi</div>
+      <div class="recbox" id="recText">Klik “Analisa Sekarang” untuk menjalankan checklist 14 kategori multi-TF.</div>
+      <div class="sec">Jalur A · GTI Feature (Konfirmasi Silang)</div>
+      <div class="card" id="gtiPanel"><span class="note">GTI dimuat saat analisa berjalan (via Worker proxy bila tersedia).</span></div>
+      <div class="sec">Panel Skill (Ringkas)</div>
+      <div class="card" id="skillSnippet"><span class="note">—</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SKILL FEEDBACK ================= -->
+<section id="page-skill" hidden>
+  <h2><span class="h2-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 L9 11 L13 14 L20 5"/><path d="M14 5 H20 V11"/><path d="M4 20 H20"/></svg></span>Skill Feedback</h2>
+  <div class="note">Evaluasi rekomendasi vs hasil aktual · deteksi kelemahan checklist &amp; disiplin exit</div>
+  <div class="grid6" id="skillKpis" style="margin-top:12px;grid-template-columns:repeat(5,1fr)"></div>
+  <div class="sec">Masukan Skill Otomatis</div>
+  <div id="skillInsights"></div>
+  <div class="grid2">
+    <div class="card"><div id="chCat"></div></div>
+    <div class="card"><div id="chAlign"></div></div>
+    <div class="card"><div id="chCum"></div></div>
+    <div class="card"><div id="chFail"></div></div>
+  </div>
+  <details class="card" id="tradeFormWrap">
+    <summary style="cursor:pointer;font-weight:700;color:#4db6ac">➕ Catat Hasil Trade / Evaluasi Rekomendasi</summary>
+    <div class="row" style="margin-top:10px;align-items:start">
+      <div><label>Pair</label><input id="tf-pair" value="BTC_USDT" size="12">
+      <label>Arah</label><select id="tf-dir"><option>LONG</option><option>SHORT</option></select></div>
+      <div><label>Entry</label><input id="tf-entry" type="number" step="any" value="0">
+      <label>Exit</label><input id="tf-exit" type="number" step="any" value="0"></div>
+      <div><label>SL</label><input id="tf-sl" type="number" step="any" value="0">
+      <label>TP</label><input id="tf-tp" type="number" step="any" value="0"></div>
+      <div><label>Hasil</label><select id="tf-result"><option>WIN</option><option>LOSS</option><option>BE</option></select>
+      <label>Kategori setup</label><select id="tf-cat"><option value="">—</option><option>Strong</option><option>Moderate</option><option>Weak</option></select></div>
+      <div><label>TF searah (0–4)</label><input id="tf-aligned" type="number" min="0" max="4" value="0">
+      <label>Item gagal (mis. 9,6)</label><input id="tf-failed" size="12" placeholder="9,6"></div>
+      <div><label><input type="checkbox" id="tf-comp" checked> Ikuti checklist</label>
+      <label><input type="checkbox" id="tf-moved"> SL digeser</label>
+      <label>Catatan</label><input id="tf-notes" size="18"></div>
+    </div>
+    <div style="margin-top:10px"><button class="pri" id="btnSaveTrade">Simpan Trade</button> <span class="note" id="tradeMsg"></span></div>
+  </details>
+  <div class="sec">Journal Trade</div>
+  <div class="card" id="journalWrap" style="overflow-x:auto"><span class="note">Belum ada trade.</span></div>
+  <div class="row">
+    <button id="btnSeedDemo">🧪 Muat 24 Data Demo</button>
+    <button id="btnClearDemo">🗑️ Hapus Data Demo</button>
+  </div>
+  <div class="sec">Riwayat Rekomendasi Tersimpan</div>
+  <div class="card" id="recHistoryWrap" style="overflow-x:auto"><span class="note">Belum ada rekomendasi tersimpan.</span></div>
+</section>
+
+<!-- ================= PENGATURAN ================= -->
+<section id="page-settings" hidden>
+  <h2><span class="h2-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="15" cy="7" r="2.4" fill="#0a101c"/><circle cx="9" cy="12" r="2.4" fill="#0a101c"/><circle cx="17" cy="17" r="2.4" fill="#0a101c"/></svg></span>Pengaturan</h2>
+  <div class="note">Tersimpan ke D1 (via Worker) atau localStorage bila API tidak tersedia · berlaku untuk Scanner &amp; engine penilaian</div>
+  <div class="grid2" style="margin-top:12px;align-items:start">
+    <div class="card">
+      <div class="sec" style="margin-top:0">Pre-Filter Scanner</div>
+      <label>Min Volume 24h (USD)</label><input id="set-minvol" type="number" step="500000" style="width:100%">
+      <label>Max Spread (%)</label><input id="set-spread" type="number" step="0.01" style="width:100%">
+      <label>Min Depth ±0.5% (USD)</label><input id="set-depth" type="number" step="5000" style="width:100%">
+      <label>Min Umur Pair (hari) — informatif</label><input id="set-age" type="number" style="width:100%">
+      <div class="sec">Scoring &amp; Override</div>
+      <label>Faktor Penalti ❌</label><input id="set-penalty" type="number" step="0.1" style="width:100%">
+      <label>Threshold Strong (%)</label><input id="set-strong" type="number" style="width:100%">
+      <label>Threshold Moderate (%)</label><input id="set-mod" type="number" style="width:100%">
+      <label>Threshold Weak (%)</label><input id="set-weak" type="number" style="width:100%">
+      <label>Maks Jarak SL (×ATR 15m)</label><input id="set-maxsl" type="number" step="0.1" style="width:100%">
+      <label>Min R:R TP 1h</label><input id="set-minrr" type="number" step="0.1" style="width:100%">
+      <label><input type="checkbox" id="set-use5"> Aktifkan Trigger 5m (bobot item 1e)</label>
+      <label><input type="checkbox" id="set-gti"> Gunakan GTI Feature sebagai konfirmasi silang</label>
+      <div class="sec">Watchlist</div>
+      <label>Pair dipisah koma</label><input id="set-watchlist" style="width:100%">
+      <div class="sec">Penyimpanan Data</div>
+      <label>Mode penyimpanan</label>
+      <select id="set-storage" style="width:100%">
+        <option value="auto">Otomatis — D1 bila ada Worker, selain itu localStorage</option>
+        <option value="local">localStorage saja (tanpa D1 / Worker)</option>
+        <option value="d1">D1 via Worker (wajib endpoint /api/*)</option>
+      </select>
+      <div class="note" style="margin-top:4px">localStorage: journal, rekomendasi, pengaturan &amp; hasil scan hanya tersimpan di browser ini (domain yang sama). Ringan &amp; tanpa server — tetapi tidak ikut antar-device dan akan hilang bila data browser dibersihkan. Ekspor backup JSON secara berkala bila memilih mode ini.</div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnExportData" type="button">⬇️ Ekspor Backup JSON</button>
+        <button id="btnImportData" type="button">⬆️ Impor Backup</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <div class="note" id="storageMsg" style="margin-top:4px"></div>
+      <div style="margin-top:14px"><button class="pri" id="btnSaveSettings">💾 Simpan Pengaturan</button> <span class="note" id="setMsg"></span></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="sec" style="margin-top:0">Bobot Checklist (18 Baris)</div>
+        <div class="note">Total bobot aktif mengikuti tabel plan (27 tanpa 5m / 28 dengan 5m). Persentase dihitung dari total bobot aktif.</div>
+        <div class="wgrid" id="weightsGrid"></div>
+        <div style="margin-top:8px"><b>Total bobot:</b> <span id="weightTotal">—</span></div>
+      </div>
+      <div class="card">
+        <div class="sec" style="margin-top:0">Arsitektur &amp; Cache TTL</div>
+        <div class="note">
+          Jalur A — GTI Feature (`markettrend` via Gate Info MCP): konfirmasi silang RSI/MACD/MA · TTL 300s · <b>hanya via Worker proxy</b> (MCP tidak mendukung CORS browser)<br>
+          Jalur B — Spot REST langsung dari browser (`/spot/candlesticks`, `/spot/tickers`, `/spot/order_book`): deteksi SMC/ICT · TTL ticker 45s · 15m 60s · 1h 5m · 4h 30m · 1d 2j · order book 20s<br>
+          Penyimpanan — mode dipilih di panel Penyimpanan Data: D1 via Worker `/api/*` (multi-device) atau localStorage saja (per-browser, per-device).<br>
+          Stack — 1 HTML + JavaScript + Plotly (CDN) + Cloudflare Worker/D1.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer>Scalping Decision Support Dashboard · Data publik Gate.io · Bukan nasihat investasi</footer>
+<script>
+"use strict";
+/* ============================================================
+   Scalping DSS — 1 file HTML (port JavaScript dari versi Python)
+   Jalur B: Spot REST langsung · Jalur A: GTI via Worker /api/gti
+   Penyimpanan: D1 via Worker /api/*, fallback localStorage
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const isNum = v => typeof v === "number" && Number.isFinite(v);
+const L = a => (a && a.length ? a[a.length-1] : null);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pad2 = n => String(n).padStart(2,"0");
+const MONTHS = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+function fmtTFDate(ms){ if(!isNum(ms)) return "—"; const d=new Date(ms); return `${pad2(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; }
+function fmtPrice(v){ if(!isNum(v)) return "—"; const a=Math.abs(v);
+  if(a>=1000) return v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(a>=1) return v.toLocaleString("en-US",{minimumFractionDigits:4,maximumFractionDigits:4});
+  if(a>=0.001) return v.toFixed(6); return v.toFixed(8); }
+function fmtG(v){ if(!isNum(v)) return "—"; const a=Math.abs(v); if(a>=1000) return fmtPrice(v); return String(Number(v.toPrecision(4))); }
+function fmtUsd(v){ if(!isNum(v)) return "—"; if(v>=1e9) return "$"+(v/1e9).toFixed(2)+"B"; if(v>=1e6) return "$"+(v/1e6).toFixed(1)+"M"; if(v>=1e3) return "$"+(v/1e3).toFixed(1)+"K"; return "$"+v.toFixed(2); }
+function normPair(p){ return String(p||"").trim().toUpperCase().replace("/","_"); }
+
+const DEFAULT_SETTINGS = {
+  min_quote_volume: 5000000, max_spread_pct: 0.20, min_depth_05pct: 20000, min_pair_age_days: 30,
+  penalty_factor: 1.0, score_strong: 80, score_moderate: 60, score_weak: 40,
+  max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true,
+  weights: {"1a":2,"1b":2,"1c":2,"1d":2,"1e":1,"2":2,"3":3,"4":2,"5":1,"6":1,"7":1,"8":1,"9":1,"10":2,"11":1,"12":2,"13":1,"14":1}
+};
+const CHECKLIST_META = [
+  ["1a","Bias 1d","1d"],["1b","Struktur 4h","4h"],["1c","Struktur & level 1h","1h"],["1d","Struktur 15m (entry)","15m"],
+  ["1e","Trigger 5m (opsional)","5m"],["2","BOS terkonfirmasi","15m"],["3","CHoCH berlawanan (override)","1h/4h"],
+  ["4","FVG aktif","15m / 1h"],["5","Support / Resistance","1h/4h"],["6","RSI","15m"],["7","MACD","15m/1h"],
+  ["8","EMA alignment","15m/1h"],["9","Volume","15m"],["10","Spread & likuiditas","real-time"],["11","ATR","15m"],
+  ["12","VWAP position","15m"],["13","VWAP bands","15m"],["14","VWAP reclaim / reject","15m"]
+];
+const META_NAME = Object.fromEntries(CHECKLIST_META.map(m => [m[0], m[1]]));
+
+/* ---------------- Cache TTL (browser) ---------------- */
+const memCache = new Map();
+const TTL = {tickers:45, pairs:3600, "5m":60, "15m":60, "1h":300, "4h":1800, "1d":7200, orderbook:20, gti:300};
+function cacheGet(k, ttl){ const e = memCache.get(k); if(e && (Date.now()-e.t) < ttl*1000) return e.v; return null; }
+function cacheSet(k, v){ memCache.set(k, {t: Date.now(), v}); }
+function cacheInfo(){ $("cacheInfo").textContent = `Cache browser: ${memCache.size} entri`; }
+
+async function fetchJson(url, opts = {}, retries = 2){
+  let err;
+  for(let i=0;i<=retries;i++){
+    try{
+      const c = new AbortController(); const to = setTimeout(() => c.abort(), opts.timeout || 12000);
+      const r = await fetch(url, {...opts, signal: c.signal}); clearTimeout(to);
+      if(r.status === 429){ await sleep(800*(i+1)); continue; }
+      if(!r.ok) throw new Error(url + " → HTTP " + r.status);
+      return await r.json();
+    }catch(e){ err = e; await sleep(350*(i+1)); }
+  }
+  throw err;
+}
+
+/* ---------------- Jalur B: Gate Spot REST ---------------- */
+const SPOT = "https://api.gateio.ws/api/v4";
+async function gateTickers(force = false){
+  const key = "spot:tickers";
+  if(!force){ const c = cacheGet(key, TTL.tickers); if(c) return c; }
+  const raw = await fetchJson(SPOT + "/spot/tickers");
+  const out = [];
+  for(const t of raw){
+    try{
+      const last = parseFloat(t.last || 0), bid = parseFloat(t.highest_bid || 0), ask = parseFloat(t.lowest_ask || 0);
+      let spread = 999;
+      if(last > 0 && ask > 0 && bid > 0) spread = Math.max((ask-bid)/last*100, 0);
+      out.push({ pair: t.currency_pair, base: t.currency_pair.split("_")[0], quote: t.currency_pair.split("_").slice(-1)[0],
+        last, bid, ask, spread_pct: spread, change_pct: parseFloat(t.change_percentage || 0),
+        quote_volume: parseFloat(t.quote_volume || 0), base_volume: parseFloat(t.base_volume || 0),
+        high_24h: parseFloat(t.high_24h || 0), low_24h: parseFloat(t.low_24h || 0) });
+    }catch(e){ /* abaikan baris rusak */ }
+  }
+  cacheSet(key, out); return out;
+}
+async function gateCandles(pair, interval, limit = 220, force = false){
+  const key = `spot:candles:${pair}:${interval}:${limit}`;
+  if(!force){ const c = cacheGet(key, TTL[interval] || 120); if(c) return c; }
+  const u = `${SPOT}/spot/candlesticks?currency_pair=${encodeURIComponent(pair)}&interval=${interval}&limit=${Math.min(limit,1000)}`;
+  const raw = await fetchJson(u);
+  const rows = [];
+  for(const c of raw){ // [ts, quoteVol, close, high, low, open, baseVol, closed]
+    try{ rows.push({ time: parseInt(c[0],10)*1000, close: parseFloat(c[2]), high: parseFloat(c[3]), low: parseFloat(c[4]), open: parseFloat(c[5]), volume: parseFloat(c[6]) }); }catch(e){}
+  }
+  rows.sort((a,b) => a.time - b.time);
+  const df = { time: [], open: [], high: [], low: [], close: [], volume: [] };
+  for(const r of rows){ df.time.push(r.time); df.open.push(r.open); df.high.push(r.high); df.low.push(r.low); df.close.push(r.close); df.volume.push(r.volume); }
+  if(df.close.length) cacheSet(key, df);
+  return df;
+}
+async function gateOrderBook(pair, limit = 25, force = false){
+  const key = `spot:ob:${pair}:${limit}`;
+  if(!force){ const c = cacheGet(key, TTL.orderbook); if(c) return c; }
+  const raw = await fetchJson(`${SPOT}/spot/order_book?currency_pair=${encodeURIComponent(pair)}&limit=${limit}`);
+  const bids = (raw.bids || []).map(p => [parseFloat(p[0]), parseFloat(p[1])]);
+  const asks = (raw.asks || []).map(p => [parseFloat(p[0]), parseFloat(p[1])]);
+  if(!bids.length || !asks.length) return {};
+  const mid = (bids[0][0] + asks[0][0]) / 2;
+  const band = mid * 0.005;
+  const depth = Math.min(
+    bids.filter(p => p[0] >= mid-band).reduce((s,p) => s + p[0]*p[1], 0),
+    asks.filter(p => p[0] <= mid+band).reduce((s,p) => s + p[0]*p[1], 0));
+  const out = { best_bid: bids[0][0], best_ask: asks[0][0], mid, spread_pct: mid ? (asks[0][0]-bids[0][0])/mid*100 : 999,
+    depth_05pct: depth, bids: bids.slice(0,10), asks: asks.slice(0,10) };
+  cacheSet(key, out); return out;
+}
+
+/* ---------------- Jalur A: GTI via Worker proxy ---------------- */
+async function gateGti(base, force = false){
+  base = String(base || "BTC").toUpperCase();
+  const key = "gti:tech:" + base;
+  if(!force){ const c = cacheGet(key, TTL.gti); if(c) return c; }
+  try{
+    const resp = await fetchJson("/api/gti", { method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ symbol: base }), timeout: 15000 }, 0);
+    const r = (resp && resp.result) || resp || {};
+    let data = null;
+    if(r.structuredContent) data = r.structuredContent;
+    else if(Array.isArray(r.content) && r.content[0] && r.content[0].type === "text"){ try{ data = JSON.parse(r.content[0].text); }catch(e){} }
+    else if(r.signal) data = r;
+    if(data){ data._source = "GTI Feature (markettrend) via Worker"; cacheSet(key, data); }
+    return data;
+  }catch(e){ return null; } // fallback: indikator dihitung dari Jalur B
+}
+
+/* ---------------- Indikator (port indicators.py) ---------------- */
+function emaSeries(values, period){
+  const alpha = 2 / (period + 1), out = new Array(values.length).fill(null);
+  let rec = null;
+  for(let i=0;i<values.length;i++){
+    const v = values[i]; if(!isNum(v)){ continue; }
+    rec = rec === null ? v : alpha*v + (1-alpha)*rec;
+    out[i] = i >= period-1 ? rec : null;
+  }
+  return out;
+}
+function emaSkipNull(values, period){
+  const alpha = 2 / (period + 1), out = new Array(values.length).fill(null);
+  let rec = null, seen = 0;
+  for(let i=0;i<values.length;i++){
+    const v = values[i]; if(!isNum(v)) continue;
+    rec = rec === null ? v : alpha*v + (1-alpha)*rec; seen++;
+    out[i] = seen >= period ? rec : null;
+  }
+  return out;
+}
+function rsiSeries(closes, period = 14){
+  const out = new Array(closes.length).fill(50);
+  const alpha = 1 / period; let avgG = null, avgL = null;
+  for(let i=1;i<closes.length;i++){
+    const d = closes[i] - closes[i-1];
+    const g = Math.max(d, 0), l = Math.max(-d, 0);
+    if(avgG === null){ avgG = g; avgL = l; } else { avgG = alpha*g + (1-alpha)*avgG; avgL = alpha*l + (1-alpha)*avgL; }
+    if(i < period){ out[i] = 50; continue; }
+    out[i] = avgL === 0 ? (avgG > 0 ? 100 : 50) : 100 - (100 / (1 + avgG/avgL));
+  }
+  return out;
+}
+function enrich(df){
+  if(!df.close.length) return df;
+  df.ema9 = emaSeries(df.close, 9); df.ema21 = emaSeries(df.close, 21); df.ema50 = emaSeries(df.close, 50);
+  df.rsi14 = rsiSeries(df.close, 14);
+  const f = emaSeries(df.close, 12), s = emaSeries(df.close, 26);
+  df.macd = f.map((v,i) => (isNum(v) && isNum(s[i])) ? v - s[i] : null);
+  df.macd_signal = emaSkipNull(df.macd, 9);
+  df.macd_hist = df.macd.map((v,i) => (isNum(v) && isNum(df.macd_signal[i])) ? v - df.macd_signal[i] : null);
+  // ATR(14): TR dengan prev close, EWMA alpha=1/14
+  const tr = new Array(df.close.length).fill(null);
+  for(let i=1;i<df.close.length;i++){
+    tr[i] = Math.max(df.high[i]-df.low[i], Math.abs(df.high[i]-df.close[i-1]), Math.abs(df.low[i]-df.close[i-1]));
+  }
+  df.atr14 = emaSkipNull(tr, 14);
+  // Volume MA20 (min 5) & rasio
+  df.vol_ma20 = new Array(df.volume.length).fill(null); df.vol_ratio = new Array(df.volume.length).fill(null);
+  for(let i=0;i<df.volume.length;i++){
+    const from = Math.max(0, i-19), win = df.volume.slice(from, i+1);
+    if(win.length >= 5){ const ma = win.reduce((a,b) => a+b, 0)/win.length; df.vol_ma20[i] = ma; df.vol_ratio[i] = ma > 0 ? df.volume[i]/ma : null; }
+  }
+  // VWAP + bands per sesi UTC
+  df.vwap = new Array(df.close.length).fill(null); df.vwap_upper1 = []; df.vwap_lower1 = []; df.vwap_upper2 = []; df.vwap_lower2 = []; df.vwap_std = [];
+  let day = null, spv = 0, sp2v = 0, sv = 0;
+  for(let i=0;i<df.close.length;i++){
+    const dkey = new Date(df.time[i]).toISOString().slice(0,10);
+    if(dkey !== day){ day = dkey; spv = 0; sp2v = 0; sv = 0; }
+    const tp = (df.high[i] + df.low[i] + df.close[i]) / 3;
+    const vol = Math.max(df.volume[i], 1e-12);
+    spv += tp*vol; sp2v += tp*tp*vol; sv += vol;
+    const mean = spv / sv, sd = Math.sqrt(Math.max(sp2v/sv - mean*mean, 0));
+    df.vwap[i] = mean; df.vwap_std[i] = sd;
+    df.vwap_upper1[i] = mean + sd; df.vwap_lower1[i] = mean - sd;
+    df.vwap_upper2[i] = mean + 2*sd; df.vwap_lower2[i] = mean - 2*sd;
+  }
+  return df;
+}
+
+/* ---------------- SMC/ICT (port smc.py) ---------------- */
+function detectSwings(df, left = 3, right = 3){
+  const n = df.close.length, pivots = [];
+  if(n < left + right + 2) return pivots;
+  for(let i=left;i<n-right;i++){
+    let maxH = -Infinity, minL = Infinity;
+    for(let j=i-left;j<=i+right;j++){ maxH = Math.max(maxH, df.high[j]); minL = Math.min(minL, df.low[j]); }
+    if(df.high[i] >= maxH && df.high[i] > df.high[i-1] && df.high[i] > df.high[i+1])
+      pivots.push({ idx: i, time: df.time[i], price: df.high[i], kind: "high" });
+    if(df.low[i] <= minL && df.low[i] < df.low[i-1] && df.low[i] < df.low[i+1])
+      pivots.push({ idx: i, time: df.time[i], price: df.low[i], kind: "low" });
+  }
+  return pivots.sort((a,b) => a.idx - b.idx);
+}
+function detectFvg(df, minGapAtr = 0.06, maxAge = 150){
+  const n = df.close.length, zones = [];
+  for(let i=2;i<n;i++){
+    const a = df.atr14[i]; if(!isNum(a) || a <= 0) continue;
+    let bottom, top, direction, gap;
+    if(df.low[i] > df.high[i-2]){ gap = df.low[i]-df.high[i-2]; bottom = df.high[i-2]; top = df.low[i]; direction = "bullish"; }
+    else if(df.high[i] < df.low[i-2]){ gap = df.low[i-2]-df.high[i]; bottom = df.high[i]; top = df.low[i-2]; direction = "bearish"; }
+    else continue;
+    if(gap < minGapAtr * a) continue;
+    let mitigatedIdx = null;
+    for(let j=i+1;j<n;j++){ if(direction === "bullish" ? df.low[j] <= top : df.high[j] >= bottom){ mitigatedIdx = j; break; } }
+    zones.push({ idx: i, time: df.time[i], direction, bottom, top, mid: (bottom+top)/2, size_atr: gap/a,
+      mitigated: mitigatedIdx !== null, mitigated_idx: mitigatedIdx });
+  }
+  return zones.filter(z => z.idx >= n - maxAge);
+}
+function detectBosChoch(df, swings, right = 3){
+  const n = df.close.length;
+  if(!swings.length || n < 30) return [];
+  const lastEval = n - right - 1;
+  if(lastEval < swings[0].idx + 1) return [];
+  const events = []; let trend = "neutral";
+  let refHigh = null, refLow = null, refHighIdx = null, refLowIdx = null, brokenHigh = null, brokenLow = null, ptr = 0;
+  for(let j=swings[0].idx+1;j<=lastEval;j++){
+    while(ptr < swings.length && swings[ptr].idx <= j){
+      const p = swings[ptr++];
+      if(p.kind === "high"){
+        if(brokenHigh === null || p.price > brokenHigh){ if(refHigh === null || p.price > refHigh){ refHigh = p.price; refHighIdx = p.idx; } }
+      }else{
+        if(brokenLow === null || p.price < brokenLow){ if(refLow === null || p.price < refLow){ refLow = p.price; refLowIdx = p.idx; } }
+      }
+    }
+    const c = df.close[j];
+    if(refHigh !== null && c > refHigh){
+      events.push({ idx: j, time: df.time[j], type: trend === "bearish" ? "CHoCH" : "BOS", direction: "bullish", level: refHigh, swing_idx: refHighIdx });
+      trend = "bullish"; brokenHigh = refHigh; refHigh = null;
+    }else if(refLow !== null && c < refLow){
+      events.push({ idx: j, time: df.time[j], type: trend === "bullish" ? "CHoCH" : "BOS", direction: "bearish", level: refLow, swing_idx: refLowIdx });
+      trend = "bearish"; brokenLow = refLow; refLow = null;
+    }
+  }
+  return events;
+}
+function detectSr(df, swings, toleranceAtr = 0.35, maxLevels = 8){
+  if(!swings.length || !df.close.length) return [];
+  const curAtr = isNum(L(df.atr14)) ? L(df.atr14) : L(df.close)*0.005;
+  const tol = Math.max(curAtr*toleranceAtr, L(df.close)*0.0005);
+  const levels = [];
+  for(const p of [...swings].sort((a,b) => a.price - b.price)){
+    const lv = levels.find(x => Math.abs(x.price - p.price) <= tol);
+    if(lv){ lv.touches++; lv.price = (lv.price*(lv.touches-1) + p.price)/lv.touches; lv.kinds.add(p.kind); lv.last_time = p.time; }
+    else levels.push({ price: p.price, touches: 1, kinds: new Set([p.kind]), last_time: p.time });
+  }
+  const last = L(df.close);
+  for(const lv of levels){ lv.role = lv.price < last ? "support" : "resistance"; lv.kinds = [...lv.kinds]; }
+  levels.sort((a,b) => (b.touches - a.touches) || (Math.abs(a.price-last) - Math.abs(b.price-last)));
+  return levels.slice(0, maxLevels);
+}
+function structureBias(events, recentBars = 40){
+  if(!events.length) return { bias: "neutral", last_bos: null, last_choch: null, last_event: null };
+  const last = events[events.length-1];
+  const lastBos = [...events].reverse().find(e => e.type === "BOS") || null;
+  const lastChochRaw = [...events].reverse().find(e => e.type === "CHoCH") || null;
+  const lastChoch = (lastChochRaw && (last.idx - lastChochRaw.idx) <= recentBars) ? lastChochRaw : null;
+  const bias = last.direction; // identik dengan logika Python
+  return { bias, last_bos: lastBos, last_choch: lastChoch, last_event: last };
+}
+function analyzeTF(dfRaw){
+  if(!dfRaw || dfRaw.close.length < 60) return null;
+  const df = enrich({...dfRaw, time:[...dfRaw.time], open:[...dfRaw.open], high:[...dfRaw.high], low:[...dfRaw.low], close:[...dfRaw.close], volume:[...dfRaw.volume]});
+  const swings = detectSwings(df);
+  const fvgs = detectFvg(df);
+  const events = detectBosChoch(df, swings);
+  const sr = detectSr(df, swings);
+  return { df, swings, fvgs, events, sr, bias: structureBias(events) };
+}
+
+/* ---------------- Checklist Engine (port engine.py) ---------------- */
+function emaAlign(df){
+  if(!df || df.close.length < 55) return "neutral";
+  const e9 = L(df.ema9), e21 = L(df.ema21), e50 = L(df.ema50);
+  if(isNum(e9) && isNum(e21) && isNum(e50)){
+    if(e9 > e21 && e21 > e50) return "bullish";
+    if(e9 < e21 && e21 < e50) return "bearish";
+  }
+  return "neutral";
+}
+function tfSummary(a, df){
+  if(!a || !df || !df.close.length) return { bias:"neutral", structure:"neutral", ema:"neutral", detail:"Data tidak cukup" };
+  const struct = a.bias.bias, ema = emaAlign(df);
+  const close = L(df.close); let e50 = L(df.ema50); if(!isNum(e50)) e50 = close;
+  const sv = {bullish:2, bearish:-2, neutral:0}[struct] || 0;
+  const evv = {bullish:1, bearish:-1, neutral:0}[ema] || 0;
+  const score = sv + evv + (close > e50 ? 1 : -1);
+  const bias = score >= 2 ? "bullish" : score <= -2 ? "bearish" : "neutral";
+  const ev = a.bias.last_event;
+  let detail = "Struktur netral";
+  if(ev) detail = `${ev.type} ${ev.direction} (${fmtTFDate(ev.time)})`;
+  detail += ` · EMA ${ema}`;
+  return { bias, structure: struct, ema, detail };
+}
+function lastEventDir(a, kind, direction, maxBars = 40){
+  if(!a) return false;
+  const ev = a.bias["last_" + kind.toLowerCase()];
+  if(!ev) return false;
+  return ev.direction === direction && (a.df.close.length - 1 - ev.idx) <= maxBars;
+}
+function oppositeChoch(a, direction){
+  if(!a) return false;
+  const c = a.bias.last_choch, b = a.bias.last_bos;
+  if(!c || c.direction === direction) return false;
+  return !b || c.idx >= b.idx;
+}
+function candleAt(df, i){ return { open: df.open[i], high: df.high[i], low: df.low[i], close: df.close[i], vwap: df.vwap[i] }; }
+function trigger15m(a, direction){
+  const df = a.df, n = df.close.length;
+  if(n < 3) return [false, "Candle tidak cukup"];
+  const c = candleAt(df, n-2), p = candleAt(df, n-3);
+  const rng = Math.max(c.high - c.low, 1e-12), body = Math.abs(c.close - c.open);
+  const bullish = c.close > c.open;
+  const strongBody = (body/rng >= 0.40) && (bullish === (direction === "bullish"));
+  const breakout = direction === "bullish" ? c.close > p.high : c.close < p.low;
+  const reclaim = direction === "bullish" ? (p.close <= c.vwap && c.vwap <= c.close) : (p.close >= c.vwap && c.vwap >= c.close);
+  const why = [];
+  if(strongBody) why.push("body kuat"); if(breakout) why.push("breakout candle prev"); if(reclaim) why.push("reclaim/reject VWAP");
+  const ok = strongBody || breakout || reclaim;
+  return [ok, ok ? why.join(" + ") : "Belum ada candle konfirmasi"];
+}
+function trigger5m(a, direction){
+  if(!a) return [false, "Data 5m tidak aktif"];
+  const df = a.df, n = df.close.length;
+  const c = candleAt(df, n-2);
+  const rng = Math.max(c.high - c.low, 1e-12);
+  const ok = (Math.abs(c.close-c.open)/rng >= 0.45) && ((c.close > c.open) === (direction === "bullish"));
+  return [ok, ok ? "Candle konfirmasi 5m" : "Belum ada konfirmasi 5m"];
+}
+function findEntryZone(a15, a1h, direction){
+  const df = a15.df, last = L(df.close);
+  const atr = L(df.atr14) || last*0.005, buf = 0.12*atr, up = direction === "bullish";
+  const fvgs = a15.fvgs.filter(z => z.direction === direction && !z.mitigated).sort((x,y) => Math.abs(x.mid-last) - Math.abs(y.mid-last));
+  const f1h = a1h.fvgs.filter(z => !z.mitigated);
+  for(const z of fvgs){
+    if(Math.abs(z.mid - last) <= 1.5*atr){
+      const conf = f1h.some(w => Math.abs(w.mid - z.mid) <= 2*atr) || a1h.sr.some(lv => Math.abs(lv.price - z.mid) <= 2*atr);
+      return { low: z.bottom, high: z.top, basis: conf ? "FVG 15m + konfirmasi 1h" : "FVG 15m aktif", fvg: z };
+    }
+  }
+  const vwap = L(df.vwap);
+  if(isNum(vwap) && Math.abs(last - vwap) <= 1.0*atr) return { low: vwap-buf, high: vwap+buf, basis: "Reclaim/reject VWAP 15m", fvg: null };
+  const sr = a1h.sr.filter(lv => up ? lv.price <= last : lv.price >= last).sort((x,y) => Math.abs(x.price-last) - Math.abs(y.price-last));
+  if(sr.length && Math.abs(sr[0].price - last) <= 2.5*atr) return { low: sr[0].price-buf, high: sr[0].price+buf, basis: `S/R 1h (${sr[0].role})`, fvg: null };
+  return { low: last-buf, high: last+buf, basis: "Harga pasar ±0.12×ATR 15m", fvg: null };
+}
+function findSL(a15, a1h, direction, entry, fvg, settings){
+  const df = a15.df;
+  const atr = L(df.atr14) || entry*0.005, buf = 0.15*atr, up = direction === "bullish";
+  let sl, basis;
+  if(fvg){ sl = up ? fvg.bottom - buf : fvg.top + buf; basis = "Batas terjauh FVG 15m + 0.15×ATR"; }
+  else{
+    const swings = a15.swings.filter(s => up ? s.price < entry - 0.2*atr : s.price > entry + 0.2*atr)
+      .sort((x,y) => Math.abs(x.price-entry) - Math.abs(y.price-entry));
+    if(swings.length){ sl = up ? swings[0].price - buf : swings[0].price + buf; basis = "Swing 15m terdekat + 0.15×ATR"; }
+    else{
+      const sr = a1h.sr.filter(lv => up ? lv.price < entry : lv.price > entry).sort((x,y) => Math.abs(x.price-entry) - Math.abs(y.price-entry));
+      if(sr.length){ sl = up ? sr[0].price - buf : sr[0].price + buf; basis = "Di balik S/R 1h"; }
+      else{ const vwap = L(df.vwap); sl = up ? vwap - 0.2*atr : vwap + 0.2*atr; basis = "VWAP 15m ± 0.2×ATR"; }
+    }
+  }
+  let dist = Math.abs(entry - sl);
+  const maxDist = settings.max_sl_atr * atr;
+  if(dist < 0.25*atr || dist > maxDist*1.5){ sl = up ? entry - 1.5*atr : entry + 1.5*atr; basis = "Fallback ATR 1.5×ATR(15m)"; dist = Math.abs(entry-sl); }
+  let clamped = false;
+  if(dist > maxDist){ sl = up ? entry - maxDist : entry + maxDist; basis += " (dibatasi 2×ATR)"; dist = maxDist; clamped = true; }
+  return { sl, basis, clamped, dist, atr };
+}
+function findTP(a1h, a15, direction, entry, sl, settings){
+  const atr15 = L(a15.df.atr14) || entry*0.005, risk = Math.abs(entry - sl), minRr = settings.min_rr, up = direction === "bullish";
+  const cands = [];
+  for(const s of a1h.swings){ if(up ? s.price > entry + 0.3*atr15 : s.price < entry - 0.3*atr15) cands.push([s.price, up ? "Swing high 1h" : "Swing low 1h"]); }
+  for(const z of a1h.fvgs){
+    if(z.direction !== direction){ const p = up ? z.top : z.bottom; if(up ? p > entry + 0.3*atr15 : p < entry - 0.3*atr15) cands.push([p, "FVG 1h berlawanan"]); }
+  }
+  for(const lv of a1h.sr){
+    if(up ? (lv.role === "resistance" && lv.price > entry + 0.3*atr15) : (lv.role === "support" && lv.price < entry - 0.3*atr15))
+      cands.push([lv.price, `S/R 1h (${lv.role})`]);
+  }
+  const qualified = cands.filter(([p]) => Math.abs(p-entry)/Math.max(risk,1e-12) >= minRr).sort((x,y) => Math.abs(x[0]-entry)-Math.abs(y[0]-entry));
+  if(qualified.length){ const [tp, basis] = qualified[0]; return { tp, basis, rr: Math.abs(tp-entry)/Math.max(risk,1e-12), fallback: false }; }
+  if(cands.length){
+    cands.sort((x,y) => Math.abs(x[0]-entry)-Math.abs(y[0]-entry));
+    let [tp, basis] = cands[0]; const rr = Math.abs(tp-entry)/Math.max(risk,1e-12);
+    if(rr < 1.0){ tp = up ? entry + risk*minRr : entry - risk*minRr; return { tp, basis: `R:R tetap 1:${minRr} (level 1h terlalu dekat)`, rr: minRr, fallback: true }; }
+    return { tp, basis: `${basis} (R:R < 1:${minRr})`, rr, fallback: true };
+  }
+  return { tp: up ? entry + risk*minRr : entry - risk*minRr, basis: `R:R tetap 1:${minRr} (tanpa level 1h)`, rr: minRr, fallback: true };
+}
+function mkItem(id, name, tf, weight, status, detail){ return { id, name, tf, weight, status, detail }; }
+
+function analyzePair(pair, A, opts = {}){
+  const settingsIn = opts.settings || {};
+  const st = {...DEFAULT_SETTINGS, ...settingsIn, weights: {...DEFAULT_SETTINGS.weights, ...(settingsIn.weights || {})}};
+  const a15 = A["15m"], a1h = A["1h"], a4h = A["4h"] || null, a1d = A["1d"] || null, a5m = A["5m"] || null;
+  if(!a15 || !a1h) return { pair, error: "Data 15m/1h tidak cukup" };
+  const d15 = a15.df, n15 = d15.close.length;
+  const last = L(d15.close);
+  const atr = L(d15.atr14) || last*0.005, atrPct = atr/last*100;
+  const rsiVal = isNum(L(d15.rsi14)) ? L(d15.rsi14) : 50;
+  const hist15 = L(d15.macd_hist) || 0, hist15Prev = d15.macd_hist[n15-2] || 0;
+  const vr = isNum(L(d15.vol_ratio)) ? L(d15.vol_ratio) : 1.0;
+  const s15 = tfSummary(a15, d15), s1h = tfSummary(a1h, a1h.df);
+  const s4h = tfSummary(a4h, a4h ? a4h.df : null), s1d = tfSummary(a1d, a1d ? a1d.df : null);
+  let dirWord = s15.structure === "bullish" ? "bullish" : s15.structure === "bearish" ? "bearish" : (s15.ema !== "neutral" ? s15.ema : s1h.bias);
+  if(dirWord !== "bullish" && dirWord !== "bearish") dirWord = "none";
+  const direction = dirWord === "bullish" ? "LONG" : dirWord === "bearish" ? "SHORT" : "NONE";
+  const up = direction === "LONG";
+  const w = st.weights, use5 = !!st.use_5m;
+  const spread = (opts.orderbook && isNum(opts.orderbook.spread_pct)) ? opts.orderbook.spread_pct : ((opts.ticker && isNum(opts.ticker.spread_pct)) ? opts.ticker.spread_pct : 999);
+  const depth = (opts.orderbook && opts.orderbook.depth_05pct) || 0;
+  const items = [];
+
+  items.push(mkItem("1a","Bias 1d","1d",w["1a"], s1d.bias === dirWord ? "pass" : (s1d.bias !== "neutral" ? "fail" : "warn"), s1d.detail));
+  let stt, det;
+  if(oppositeChoch(a4h, dirWord)){ stt = "fail"; det = "CHoCH 4h berlawanan arah entry"; }
+  else if(s4h.bias === dirWord){ stt = "pass"; det = s4h.detail; }
+  else { stt = s4h.bias === "neutral" ? "warn" : "fail"; det = s4h.detail; }
+  items.push(mkItem("1b","Struktur 4h","4h",w["1b"],stt,det));
+
+  const has1hLevel = a1h.fvgs.some(z => !z.mitigated) || a1h.sr.length > 0;
+  if(oppositeChoch(a1h, dirWord)){ stt = "fail"; det = "CHoCH 1h berlawanan arah entry"; }
+  else if(s1h.bias === dirWord && has1hLevel){ stt = "pass"; det = s1h.detail + " · FVG/SR aktif"; }
+  else if(s1h.bias === dirWord){ stt = "warn"; det = s1h.detail; }
+  else { stt = s1h.bias === "neutral" ? "warn" : "fail"; det = s1h.detail; }
+  items.push(mkItem("1c","Struktur & level 1h","1h",w["1c"],stt,det));
+
+  if(oppositeChoch(a15, dirWord)){ stt = "fail"; det = "CHoCH 15m berlawanan (−3 penalti)"; }
+  else if(s15.bias === dirWord && lastEventDir(a15, "bos", dirWord, 40)){ stt = "pass"; det = s15.detail; }
+  else if(s15.bias === dirWord){ stt = "warn"; det = s15.detail + " · BOS baru belum ada"; }
+  else { stt = "fail"; det = s15.detail; }
+  items.push(mkItem("1d","Struktur 15m (entry)","15m",w["1d"],stt,det));
+
+  const [t5ok, t5det] = trigger5m(a5m, dirWord);
+  items.push(mkItem("1e","Trigger 5m (opsional)","5m", use5 ? w["1e"] : 0, (use5 && t5ok) ? "pass" : "warn", t5det));
+
+  const bos15 = lastEventDir(a15, "bos", dirWord, 30);
+  const bosBars = a15.bias.last_bos ? (n15 - 1 - a15.bias.last_bos.idx) : 999;
+  items.push(mkItem("2","BOS terkonfirmasi","15m",w["2"], bos15 ? "pass" : "fail", bos15 ? `BOS ${dirWord} ${bosBars} candle lalu` : "Tidak ada BOS searah dalam 30 candle"));
+
+  const oppChoch = oppositeChoch(a1h, dirWord) || oppositeChoch(a4h, dirWord);
+  items.push(mkItem("3","CHoCH berlawanan (override)","1h/4h",w["3"], oppChoch ? "fail" : "pass", oppChoch ? "CHoCH berlawanan aktif → NO TRADE" : "Tidak ada CHoCH berlawanan"));
+
+  const fvgs15 = a15.fvgs.filter(z => z.direction === dirWord && !z.mitigated).sort((x,y) => Math.abs(x.mid-last)-Math.abs(y.mid-last));
+  const nearFvg = (fvgs15.length && Math.abs(fvgs15[0].mid-last) <= 1.5*atr) ? fvgs15[0] : null;
+  const conf1 = nearFvg ? a1h.fvgs.some(z => !z.mitigated && Math.abs(z.mid-nearFvg.mid) <= 2*atr) : false;
+  if(nearFvg && (conf1 || a1h.sr.some(lv => Math.abs(lv.price-nearFvg.mid) <= 2*atr))){ stt = "pass"; det = `FVG ${fmtG(nearFvg.bottom)}–${fmtG(nearFvg.top)}, selaras 1h`; }
+  else if(nearFvg){ stt = "warn"; det = "FVG 15m aktif, konfirmasi 1h lemah"; }
+  else { stt = "fail"; det = "Tidak ada FVG 15m aktif di dekat harga"; }
+  items.push(mkItem("4","FVG aktif","15m / 1h",w["4"],stt,det));
+
+  const srAll = [...a1h.sr, ...(a4h ? a4h.sr : [])];
+  const nearSr = srAll.filter(lv => Math.abs(lv.price-last) <= 0.8*atr);
+  if(nearSr.length && ((up && nearSr[0].role === "support") || (!up && nearSr[0].role === "resistance"))){ stt = "pass"; det = `Pantul dekat ${nearSr[0].role} ${fmtG(nearSr[0].price)} (${nearSr[0].touches}x)`; }
+  else if(nearSr.length){ stt = "fail"; det = `Tembus ${nearSr[0].role} ${fmtG(nearSr[0].price)}`; }
+  else { stt = "warn"; det = "Harga tidak di dekat S/R kunci"; }
+  items.push(mkItem("5","Support / Resistance","1h/4h",w["5"],stt,det));
+
+  if(rsiVal >= 75 || rsiVal <= 25){ stt = "fail"; det = `RSI ${rsiVal.toFixed(1)} — ekstrem`; }
+  else if(rsiVal >= 40 && rsiVal <= 60){ stt = "pass"; det = `RSI ${rsiVal.toFixed(1)} — zona sehat`; }
+  else { stt = "warn"; det = `RSI ${rsiVal.toFixed(1)} — mendekati ekstrem`; }
+  items.push(mkItem("6","RSI","15m",w["6"],stt,det));
+
+  const h1 = L(a1h.df.macd_hist) || 0, p1 = a1h.df.macd_hist[a1h.df.close.length-2] || 0;
+  const macdOk = up ? (hist15 > 0 && hist15 >= hist15Prev) : (hist15 < 0 && hist15 <= hist15Prev);
+  const macd1h = up ? (h1 > 0 && h1 >= p1) : (h1 < 0 && h1 <= p1);
+  const crossOpp = up ? (hist15 < 0 && hist15Prev >= 0) : (hist15 > 0 && hist15Prev <= 0);
+  if(macdOk || macd1h){ stt = "pass"; det = "Histogram menguat searah (15m/1h)"; }
+  else if(crossOpp){ stt = "fail"; det = "MACD cross berlawanan"; }
+  else { stt = "warn"; det = "Histogram belum menguat searah"; }
+  items.push(mkItem("7","MACD","15m/1h",w["7"],stt,det));
+
+  const e15 = emaAlign(d15), e1 = emaAlign(a1h.df);
+  if(e15 === dirWord || e1 === dirWord){ stt = "pass"; det = `EMA 9/21/50 searah (${e15 === dirWord ? "15m" : "1h"})`; }
+  else if(e15 !== "neutral" && e1 !== "neutral"){ stt = "fail"; det = "EMA alignment berlawanan"; }
+  else { stt = "warn"; det = "EMA bersilangan/acak"; }
+  items.push(mkItem("8","EMA alignment","15m/1h",w["8"],stt,det));
+
+  if(vr >= 1.25){ stt = "pass"; det = `Volume ${vr.toFixed(2)}× rata-rata 20`; }
+  else if(vr < 0.70){ stt = "fail"; det = `Volume ${vr.toFixed(2)}× rata-rata (rendah)`; }
+  else { stt = "warn"; det = `Volume ${vr.toFixed(2)}× rata-rata`; }
+  items.push(mkItem("9","Volume","15m",w["9"],stt,det));
+
+  if(spread <= st.max_spread_pct && (depth === 0 || depth >= st.min_depth_05pct)){ stt = "pass"; det = `Spread ${spread.toFixed(3)}% · depth ±0.5% $${Math.round(depth).toLocaleString("en-US")}`; }
+  else if(spread > st.max_spread_pct*1.5 || (depth > 0 && depth < st.min_depth_05pct*0.4)){ stt = "fail"; det = `Spread ${spread.toFixed(3)}% · depth tipis`; }
+  else { stt = "warn"; det = `Spread ${spread.toFixed(3)}% / depth $${Math.round(depth).toLocaleString("en-US")} borderline`; }
+  items.push(mkItem("10","Spread & likuiditas","real-time",w["10"],stt,det));
+
+  if(atrPct >= 0.10 && atrPct <= 1.50){ stt = "pass"; det = `ATR ${atrPct.toFixed(3)}% — rentang normal`; }
+  else if(atrPct < 0.04 || atrPct > 3.0){ stt = "fail"; det = `ATR ${atrPct.toFixed(3)}% — ekstrem`; }
+  else { stt = "warn"; det = `ATR ${atrPct.toFixed(3)}% — di luar rentang ideal`; }
+  items.push(mkItem("11","ATR","15m",w["11"],stt,det));
+
+  const vwap = L(d15.vwap);
+  const vdist = isNum(vwap) ? (last - vwap)/atr : 0;
+  if((up && vdist > 0.15) || (!up && vdist < -0.15)){ stt = "pass"; det = `Harga di sisi benar VWAP (${up ? "atas" : "bawah"})`; }
+  else if((up && vdist < -0.15) || (!up && vdist > 0.15)){ stt = "fail"; det = "Harga melawan VWAP 15m"; }
+  else { stt = "warn"; det = "Harga sangat dekat VWAP"; }
+  items.push(mkItem("12","VWAP position","15m",w["12"],stt,det));
+
+  const u1 = L(d15.vwap_upper1), u2 = L(d15.vwap_upper2), l1 = L(d15.vwap_lower1), l2 = L(d15.vwap_lower2);
+  if(isNum(u1) && u1 >= last && last >= l1){ stt = "pass"; det = "Di dalam ±1σ VWAP"; }
+  else if(isNum(u2) && u2 >= last && last >= l2){ stt = "warn"; det = "Di antara ±1σ dan ±2σ"; }
+  else { stt = "fail"; det = "Di luar ±2σ (overextended)"; }
+  items.push(mkItem("13","VWAP bands","15m",w["13"],stt,det));
+
+  let crossed = false;
+  for(let k=Math.max(1, n15-5); k<n15; k++){
+    const c0 = d15.close[k-1], v0 = d15.vwap[k-1], c1 = d15.close[k];
+    if((c0 <= v0 && v0 < c1) || (c0 >= v0 && v0 > c1)) crossed = true;
+  }
+  const reclaimed = up ? (L(d15.close) > L(d15.vwap)) : (L(d15.close) < L(d15.vwap));
+  if(crossed && reclaimed){ stt = "pass"; det = "Reclaim/reject VWAP jelas dalam 5 candle"; }
+  else if(crossed){ stt = "warn"; det = "Ada interaksi VWAP, belum reclaim bersih"; }
+  else { stt = "fail"; det = "Tidak ada interaksi VWAP terakhir"; }
+  items.push(mkItem("14","VWAP reclaim/reject","15m",w["14"],stt,det));
+
+  // Jalur A: GTI cross-check
+  const gti = opts.gti || null;
+  let gtiPenalty = 0, gtiNote = "GTI tidak tersedia untuk pair ini (fallback Jalur B)";
+  const gtiSignal = gti ? (gti.signal || null) : null;
+  if(gtiSignal && st.gti_confirm){
+    const gsig = gtiSignal === "bullish" ? "bullish" : gtiSignal === "bearish" ? "bearish" : "neutral";
+    const tf15g = (gti.timeframes && gti.timeframes["15m"]) || {};
+    const ma15 = tf15g.ma_alignment || "neutral";
+    if(gsig !== "neutral" && gsig !== dirWord){ gtiPenalty = 2; gtiNote = `GTI ${gtiSignal} bertentangan dengan struktur SMC (${dirWord}) → penalti −2`; }
+    else if(ma15 !== "neutral" && ma15 !== dirWord && gsig === "neutral"){ gtiPenalty = 1; gtiNote = `GTI MA 15m ${ma15} tidak searah → penalti −1`; }
+    else gtiNote = `GTI ${gtiSignal} selaras / mendukung struktur SMC`;
+  }else if(gtiSignal){ gtiNote = `GTI ${gtiSignal} (konfirmasi nonaktif di pengaturan)`; }
+
+  // Scoring
+  const maxPts = items.reduce((s,it) => s + it.weight, 0);
+  let raw = items.reduce((s,it) => s + (it.status === "pass" ? it.weight : it.status === "fail" ? -it.weight*st.penalty_factor : 0), 0);
+  const choch15Penalty = oppositeChoch(a15, dirWord) ? 3 : 0;
+  raw -= gtiPenalty + choch15Penalty;
+  let pct = Math.round(clamp(raw, 0, maxPts) / Math.max(maxPts,1) * 1000) / 10;
+
+  // Override rules
+  const overrides = [];
+  if(direction === "NONE") overrides.push({ rule: "Arah pasar tidak jelas di 15m/1h", effect: "NO TRADE" });
+  if(oppositeChoch(a1h, dirWord)) overrides.push({ rule: "CHoCH 1h berlawanan arah entry", effect: "NO TRADE" });
+  if(oppositeChoch(a4h, dirWord)) overrides.push({ rule: "CHoCH 4h berlawanan arah entry", effect: "NO TRADE" });
+  if(dirWord !== "none" && s1d.bias !== "neutral" && s4h.bias !== "neutral" && s1d.bias !== dirWord && s4h.bias !== dirWord)
+    overrides.push({ rule: "1d + 4h berlawanan arah entry", effect: "NO TRADE" });
+  if((isNum(u2) && last > u2) || (isNum(l2) && last < l2)) overrides.push({ rule: "Harga di luar ±2σ VWAP bands (anti-chasing)", effect: "WAIT" });
+  const [trigOk, trigDet] = dirWord !== "none" ? trigger15m(a15, dirWord) : [false, "Arah belum jelas"];
+  if(!trigOk && direction !== "NONE") overrides.push({ rule: "Trigger 15m belum muncul", effect: "WAIT" });
+  if(pct < st.score_weak) overrides.push({ rule: `Skor ${pct}% < ${st.score_weak}%`, effect: "NO TRADE" });
+
+  const categoryOf = p => p >= st.score_strong ? "Strong" : p >= st.score_moderate ? "Moderate" : p >= st.score_weak ? "Weak" : "No Setup";
+  let category = categoryOf(pct);
+  let hasNoTrade = overrides.some(o => o.effect === "NO TRADE");
+  let hasWait = overrides.some(o => o.effect === "WAIT");
+  const rec = { status: "NO TRADE", direction, entry_low: null, entry_high: null, entry: null, sl: null, tp: null, rr: null,
+    sl_basis: "", tp_basis: "", entry_basis: "", sl_valid: true, notes: [], reasons: [] };
+
+  if(direction !== "NONE" && !hasNoTrade){
+    const zone = findEntryZone(a15, a1h, dirWord);
+    const entry = (zone.low + zone.high)/2;
+    const slr = findSL(a15, a1h, dirWord, entry, zone.fvg, st);
+    const tpr = findTP(a1h, a15, dirWord, entry, slr.sl, st);
+    if(slr.clamped){
+      overrides.push({ rule: "SL > 2×ATR(15m) — dibatasi & setup diturunkan", effect: "WAIT" });
+      pct = Math.max(0, pct - 2); category = categoryOf(pct); hasWait = true;
+    }
+    Object.assign(rec, { entry_low: zone.low, entry_high: zone.high, entry, sl: slr.sl, tp: tpr.tp, rr: tpr.rr,
+      entry_basis: zone.basis, sl_basis: slr.basis, tp_basis: tpr.basis, sl_valid: !slr.clamped });
+    for(const it of items) if(it.status === "warn") rec.notes.push(`${it.name}: ${it.detail}`);
+    if(gtiPenalty) rec.notes.push(gtiNote);
+    if(tpr.fallback) rec.notes.push("Level struktur 1h tidak memberi R:R ≥ 1:1.5 → fallback R:R tetap");
+    for(const it of items) if(it.status === "pass" && it.weight >= 2) rec.reasons.push(`${it.name}: ${it.detail}`);
+    if(hasWait || category === "Weak") rec.status = "WAIT";
+    else if(category === "Strong") rec.status = "ENTRY";
+    else if(category === "Moderate") rec.status = "ENTRY KECIL / WAIT KONFIRMASI";
+    else rec.status = "NO TRADE";
+  }else{
+    rec.notes = overrides.map(o => o.rule);
+    if(!rec.notes.length) rec.notes = ["Tidak ada konfluensi yang cukup"];
+  }
+  if(choch15Penalty) rec.notes.unshift("CHoCH 15m berlawanan → penalti −3 poin");
+
+  return { pair, price: last, atr, atr_pct: atrPct, rsi: rsiVal, vol_ratio: vr, spread_pct: spread, depth,
+    direction, summary: {"1d": s1d, "4h": s4h, "1h": s1h, "15m": s15, "5m": tfSummary(a5m, a5m ? a5m.df : null)},
+    checklist: items, score_raw: raw, max_points: maxPts, score_pct: pct, category,
+    gti_penalty: gtiPenalty, gti_note: gtiNote, gti_signal: gtiSignal, choch15_penalty: choch15Penalty,
+    overrides, trigger_15m: trigDet, recommendation: rec, analyses: A };
+}
+
+/* ---------------- Penyimpanan: D1 via Worker, fallback localStorage ---------------- */
+const S = {
+  settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+  watchlist: ["BTC_USDT","ETH_USDT","SOL_USDT"],
+  trades: [], recs: [], scanRows: [], scanTs: null,
+  apiMode: "memuat…",
+};
+let scanFull = {};   // cache analisa penuh hasil scan (memory saja)
+let currentRes = null, currentPair = "BTC_USDT", chartTf = "15m", pairTickers = [];
+
+const LS = {
+  get(k, fb){ try{ const v = localStorage.getItem("sdss_" + k); return v === null ? fb : JSON.parse(v); }catch(e){ return fb; } },
+  set(k, v){ try{ localStorage.setItem("sdss_" + k, JSON.stringify(v)); }catch(e){} }
+};
+function lsMirror(){
+  LS.set("settings", S.settings); LS.set("watchlist", S.watchlist);
+  LS.set("trades", S.trades); LS.set("recs", S.recs);
+  LS.set("scan", { ts: S.scanTs, rows: S.scanRows });
+}
+async function api(path, opts = {}){
+  const r = await fetch(path, { headers: {"Content-Type":"application/json"}, ...opts });
+  if(!r.ok) throw new Error(path + " HTTP " + r.status);
+  return r.json();
+}
+async function loadState(){
+  const forcedLocal = LS.get("storage_mode", "auto") === "local";
+  try{
+    if(forcedLocal) throw new Error("mode localStorage dipilih — API dilewati");
+    const [set, tr, rc, sc] = await Promise.all([
+      api("/api/settings"), api("/api/trades?limit=500"), api("/api/recommendations?limit=100"), api("/api/scan-cache")
+    ]);
+    if(set && set.settings) S.settings = {...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), ...set.settings,
+      weights: {...DEFAULT_SETTINGS.weights, ...((set.settings || {}).weights || {})}};
+    if(set && set.watchlist) S.watchlist = set.watchlist;
+    S.trades = (tr || []).map(normalizeTrade);
+    S.recs = rc || [];
+    S.scanTs = sc.ts || null; S.scanRows = sc.payload || [];
+    S.apiMode = "D1 via Worker";
+  }catch(e){
+    S.settings = {...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), ...(LS.get("settings", {}) || {}),
+      weights: {...DEFAULT_SETTINGS.weights, ...((LS.get("settings", {}) || {}).weights || {})}};
+    S.watchlist = LS.get("watchlist", S.watchlist);
+    S.trades = (LS.get("trades", []) || []).map(normalizeTrade);
+    S.recs = LS.get("recs", []) || [];
+    const sc = LS.get("scan", { ts: null, rows: [] });
+    S.scanTs = sc.ts; S.scanRows = sc.rows || [];
+    S.apiMode = forcedLocal ? "localStorage (dipilih)" : "localStorage (fallback)";
+  }
+  $("statusApi").textContent = "Data · " + S.apiMode;
+  $("statusApi").className = "pill " + (S.apiMode.startsWith("D1") ? "g" : "y");
+}
+function normalizeTrade(t){
+  return { ...t,
+    compliance: t.compliance === true || t.compliance === 1,
+    sl_moved: t.sl_moved === true || t.sl_moved === 1,
+    failed_items: Array.isArray(t.failed_items) ? t.failed_items : safeJson(t.failed_items, []) };
+}
+function safeJson(v, fb){ if(v == null) return fb; if(typeof v !== "string") return v; try{ return JSON.parse(v); }catch(e){ return fb; } }
+async function persistSettings(){
+  lsMirror();
+  if(S.apiMode.startsWith("D1")){
+    try{ await api("/api/settings", { method: "PUT", body: JSON.stringify({ settings: S.settings, watchlist: S.watchlist }) }); }
+    catch(e){ /* tetap tersimpan lokal */ }
+  }
+}
+async function addTrade(t){
+  t.ts = t.ts || new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  if(S.apiMode.startsWith("D1")){
+    try{ const r = await api("/api/trades", { method: "POST", body: JSON.stringify(t) }); t.id = r.id; }
+    catch(e){ t.id = Date.now(); }
+  }else t.id = Date.now() + Math.floor(Math.random()*1000);
+  S.trades.unshift(normalizeTrade(t)); lsMirror(); return t;
+}
+async function deleteTrade(id){
+  if(S.apiMode.startsWith("D1")){ try{ await api("/api/trades?id=" + encodeURIComponent(id), { method: "DELETE" }); }catch(e){} }
+  S.trades = S.trades.filter(t => String(t.id) !== String(id)); lsMirror();
+}
+async function addRecommendation(res){
+  const r = res.recommendation;
+  const failed = res.checklist.filter(i => i.status === "fail").map(i => i.id);
+  const dirW = res.direction === "LONG" ? "bullish" : "bearish";
+  const aligned = res.direction === "NONE" ? 0 : ["1d","4h","1h","15m"].filter(tf => res.summary[tf] && res.summary[tf].bias === dirW).length;
+  const payload = { ts: new Date().toISOString().replace(/\.\d+Z$/, "Z"), pair: res.pair, direction: r.direction,
+    score_pct: res.score_pct, category: res.category, entry: r.entry, sl: r.sl, tp: r.tp, rr: r.rr,
+    notes: r.notes, checklist: { failed, aligned_tfs: aligned } };
+  if(S.apiMode.startsWith("D1")){
+    try{ const out = await api("/api/recommendations", { method: "POST", body: JSON.stringify(payload) }); payload.id = out.id; }
+    catch(e){ payload.id = Date.now(); }
+  }else payload.id = Date.now();
+  S.recs.unshift(payload); lsMirror(); return payload;
+}
+async function saveScanSnapshot(rows){
+  S.scanTs = new Date().toISOString().replace(/\.\d+Z$/, "Z"); S.scanRows = rows; lsMirror();
+  if(S.apiMode.startsWith("D1")){
+    try{ await api("/api/scan-cache", { method: "PUT", body: JSON.stringify({ ts: S.scanTs, payload: rows }) }); }catch(e){}
+  }
+}
+
+/* ---------------- Scanner bertingkat (port scanner.py) ---------------- */
+const EXCLUDE_PREFIX = ["UP","DOWN","BULL","BEAR","3L","3S","2L","2S"];
+const STABLE_BASES = new Set(["USDC","FDUSD","TUSD","DAI","USDE","USDD","BUSD","PYUSD","USD1","USDP","SUSD","USDT"]);
+function prefilter(tickers, settings){
+  const st = {...DEFAULT_SETTINGS, ...settings};
+  const out = tickers.filter(t => t.quote === "USDT" && !EXCLUDE_PREFIX.some(p => t.base.startsWith(p)) && !STABLE_BASES.has(t.base)
+    && t.last > 0 && t.quote_volume >= st.min_quote_volume && t.spread_pct <= st.max_spread_pct);
+  out.sort((a,b) => b.quote_volume - a.quote_volume);
+  return out;
+}
+async function fetchAnalyses(pair, tfs, force = false){
+  const entries = await Promise.all(tfs.map(async tf => {
+    try{ const raw = await gateCandles(pair, tf, 220, force); const a = analyzeTF(raw); return a ? [tf, a] : null; }
+    catch(e){ return null; }
+  }));
+  return Object.fromEntries(entries.filter(Boolean));
+}
+async function mapPool(items, workers, fn){
+  const out = new Map(); let idx = 0;
+  async function worker(){
+    while(idx < items.length){ const it = items[idx++]; try{ out.set(it, await fn(it)); }catch(e){} }
+  }
+  await Promise.all(Array.from({length: Math.min(workers, items.length || 1)}, worker));
+  return out;
+}
+async function runScan(force = true, progress = null){
+  const report = m => { if(progress) progress(m); };
+  const st = S.settings;
+  report("Tier 0 · Mengambil seluruh ticker Spot Gate.io…");
+  const tickers = await gateTickers(force);
+  const pf = prefilter(tickers, st);
+  report(`Pre-filter: ${tickers.length} pair → ${pf.length} pair lolos (vol ≥ ${fmtUsd(st.min_quote_volume)}, spread ≤ ${st.max_spread_pct}%)`);
+  if(!pf.length) return [];
+  const byPair = Object.fromEntries(pf.map(t => [t.pair, t]));
+  const tier1Limit = 60, tier3Limit = 20;
+  const t1Pairs = pf.slice(0, tier1Limit).map(t => t.pair);
+  report(`Tier 1 · Cek 1d + 4h untuk ${t1Pairs.length} pair…`);
+  const a1 = await mapPool(t1Pairs, 8, p => fetchAnalyses(p, ["1d","4h"], force));
+  const t1Pass = t1Pairs.filter(p => {
+    const ana = a1.get(p) || {};
+    const s1d = tfSummary(ana["1d"], ana["1d"] ? ana["1d"].df : null);
+    const s4h = tfSummary(ana["4h"], ana["4h"] ? ana["4h"].df : null);
+    return s1d.bias !== "neutral" || s4h.bias !== "neutral";
+  }).sort((a,b) => byPair[b].quote_volume - byPair[a].quote_volume);
+  report(`Tier 1 lolos: ${t1Pass.length} pair`);
+  const t2Pairs = t1Pass.slice(0, tier1Limit);
+  report(`Tier 2 · Cek 1h + 15m untuk ${t2Pairs.length} pair…`);
+  const a2 = await mapPool(t2Pairs, 8, p => fetchAnalyses(p, ["1h","15m"], force));
+  const cand = [];
+  for(const p of t2Pairs){
+    const allA = {...(a1.get(p) || {}), ...(a2.get(p) || {})};
+    if(!allA["15m"] || !allA["1h"]) continue;
+    const s15 = tfSummary(allA["15m"], allA["15m"].df), s1h = tfSummary(allA["1h"], allA["1h"].df);
+    const s4h = tfSummary(allA["4h"], allA["4h"] ? allA["4h"].df : null), s1d = tfSummary(allA["1d"], allA["1d"] ? allA["1d"].df : null);
+    const d = s15.bias !== "neutral" ? s15.bias : s1h.bias;
+    const align = [s1d,s4h,s1h,s15].filter(s => s.bias === d && d !== "neutral").length;
+    cand.push({ align, qvol: byPair[p].quote_volume, pair: p, allA });
+  }
+  cand.sort((a,b) => (b.align - a.align) || (b.qvol - a.qvol));
+  const t3 = cand.slice(0, tier3Limit);
+  report(`Tier 3 · Checklist penuh + order book + GTI untuk ${t3.length} kandidat…`);
+  const t3Pairs = t3.map(x => x.pair);
+  const obs = await mapPool(t3Pairs, 8, p => gateOrderBook(p, 25, force));
+  const bases = [...new Set(t3Pairs.map(p => byPair[p].base))];
+  const gtis = S.settings.gti_confirm ? await mapPool(bases, 4, b => gateGti(b)) : new Map();
+  const rows = []; scanFull = {};
+  for(const c of t3){
+    const t = byPair[c.pair];
+    const res = analyzePair(c.pair, c.allA, { ticker: t, orderbook: obs.get(c.pair) || {}, gti: gtis.get(t.base) || null, settings: st });
+    if(res.error) continue;
+    const rec = res.recommendation;
+    const noTrade = res.overrides.some(o => o.effect === "NO TRADE");
+    rows.push({ pair: c.pair, price: res.price, change_pct: t.change_pct, quote_volume: c.qvol,
+      spread_pct: (obs.get(c.pair) || {}).spread_pct ?? t.spread_pct, depth: (obs.get(c.pair) || {}).depth_05pct || 0,
+      score_pct: res.score_pct, score_raw: res.score_raw, max_points: res.max_points, category: res.category,
+      direction: res.direction, status: rec.status, rr: rec.rr, entry: rec.entry, sl: rec.sl, tp: rec.tp,
+      aligned: c.align, gti_signal: res.gti_signal, no_trade: noTrade,
+      overrides: res.overrides.map(o => o.rule), atr_pct: res.atr_pct, rsi: res.rsi });
+    scanFull[c.pair] = res;
+  }
+  rows.sort((a,b) => {
+    if(a.no_trade !== b.no_trade) return a.no_trade ? 1 : -1;
+    return (b.score_pct - a.score_pct) || ((b.rr||0) - (a.rr||0)) || (b.quote_volume - a.quote_volume);
+  });
+  report(`Selesai · ${rows.length} kandidat terperingkat`);
+  await saveScanSnapshot(rows);
+  return rows;
+}
+
+/* ---------------- Skill Feedback (port storage.skill_report) ---------------- */
+function skillReport(trades){
+  const closed = trades.filter(t => ["WIN","LOSS","BE"].includes(t.result));
+  const wins = closed.filter(t => t.result === "WIN"), losses = closed.filter(t => t.result === "LOSS");
+  const n = closed.length;
+  const winRate = n ? wins.length/n*100 : 0;
+  const grossWin = wins.reduce((s,t) => s + (t.realized_rr || 0), 0);
+  const grossLoss = Math.abs(losses.reduce((s,t) => s + (t.realized_rr || 0), 0));
+  const pf = grossLoss ? grossWin/grossLoss : (grossWin ? Infinity : 0);
+  const wr = subset => {
+    const d = subset.filter(t => t.result === "WIN" || t.result === "LOSS");
+    return [d.length ? d.filter(t => t.result === "WIN").length/d.length*100 : null, d.length];
+  };
+  const byCat = {}; for(const c of ["Strong","Moderate","Weak"]) byCat[c] = wr(closed.filter(t => (t.category || "") === c));
+  const byAlign = {}; for(const k of [4,3,2,1]) byAlign[k] = wr(closed.filter(t => (t.aligned_tfs || 0) === k));
+  const compliant = wr(closed.filter(t => t.compliance)), noncomp = wr(closed.filter(t => !t.compliance));
+  const slMovedLosses = losses.filter(t => t.sl_moved).length;
+  const failCounter = {}, failLoss = {};
+  const failedOf = t => Array.isArray(t.failed_items) ? t.failed_items : safeJson(t.failed_items, []);
+  for(const t of closed) for(const fid of failedOf(t)){
+    failCounter[fid] = (failCounter[fid] || 0) + 1;
+    if(t.result === "LOSS") failLoss[fid] = (failLoss[fid] || 0) + 1;
+  }
+  const insights = [];
+  const pfStr = pf === Infinity ? "∞" : pf.toFixed(2);
+  if(n >= 5) insights.push(`Win-rate keseluruhan ${winRate.toFixed(0)}% dari ${n} trade tertutup (Profit Factor ${pfStr}).`);
+  if(byCat.Strong[0] !== null && byCat.Moderate[0] !== null && byCat.Strong[1] >= 3 && byCat.Moderate[1] >= 3)
+    insights.push(`Akurasi Strong setup = ${byCat.Strong[0].toFixed(0)}%, Moderate = ${byCat.Moderate[0].toFixed(0)}%. Fokus ke Strong dulu.`);
+  if((failLoss["9"] || 0) >= 3){
+    const [wrv] = wr(closed.filter(t => failedOf(t).includes("9")));
+    insights.push(`${failLoss["9"]} dari ${losses.length} loss terjadi saat Volume ❌ (win-rate ${wrv === null ? "—" : wrv.toFixed(0)+"%"}) . Latih konfirmasi volume.`);
+  }
+  if(byAlign[4][0] !== null && byAlign[2][0] !== null && byAlign[4][1] >= 3 && byAlign[2][1] >= 3)
+    insights.push(`Win-rate tertinggi saat 4 TF searah (${byAlign[4][0].toFixed(0)}%); terendah saat ≤2 TF searah (${byAlign[2][0].toFixed(0)}%).`);
+  if(compliant[0] !== null && noncomp[0] !== null && noncomp[1] >= 2)
+    insights.push(`Kepatuhan checklist: ${compliant[0].toFixed(0)}% win saat diikuti vs ${noncomp[0].toFixed(0)}% saat ada item dilewati.`);
+  if(slMovedLosses >= 2) insights.push(`SL sering digeser lebih lebar — ${slMovedLosses} dari ${losses.length} loss melebihi risiko terencana.`);
+  const avgReal = n ? closed.reduce((s,t) => s + (t.realized_rr || 0), 0)/n : 0;
+  const plannedList = closed.filter(t => t.planned_rr);
+  const avgPlan = plannedList.length ? plannedList.reduce((s,t) => s + t.planned_rr, 0)/plannedList.length : 0;
+  if(n >= 5) insights.push(`Realisasi R:R rata-rata ${avgReal >= 0 ? "+" : ""}${avgReal.toFixed(2)} vs rencana 1:${avgPlan.toFixed(2)} — ukur disiplin exit.`);
+  if(!insights.length) insights.push("Catat minimal 5–20 hasil trade untuk mulai melihat pola kelemahan skill.");
+  return { total: n, wins: wins.length, losses: losses.length, win_rate: winRate, profit_factor: pf,
+    avg_realized_rr: avgReal, avg_planned_rr: avgPlan, by_cat: byCat, by_alignment: byAlign,
+    compliant, noncompliant: noncomp, fail_counter: failCounter, fail_loss_counter: failLoss,
+    sl_moved_losses: slMovedLosses, insights };
+}
+function seedDemoTrades(n = 24){
+  const pairs = ["BTC_USDT","ETH_USDT","SOL_USDT","BNB_USDT","XRP_USDT","AVAX_USDT","LINK_USDT","DOGE_USDT"];
+  const out = [];
+  for(let i=0;i<n;i++){
+    const ts = new Date(Date.now() - (n-i)*5*3600*1000).toISOString().replace(/\.\d+Z$/, "Z");
+    const cat = i % 3 === 0 ? "Strong" : i % 3 === 1 ? "Moderate" : "Weak";
+    const failed = [];
+    if([1,2].includes(i % 4)) failed.push("9");
+    if(i % 5 === 0) failed.push("6");
+    if(cat === "Weak") failed.push("2");
+    const aligned = cat === "Strong" ? 4 : cat === "Moderate" ? 3 : 2;
+    const compliance = !(i % 5 === 3);
+    const slMoved = i % 7 === 0;
+    let wp = {Strong:0.80, Moderate:0.58, Weak:0.35}[cat];
+    if(failed.includes("9")) wp -= 0.20;
+    if(!compliance) wp -= 0.20;
+    const win = Math.random() < wp;
+    const planned = 1.8;
+    const realized = win ? Math.round(planned*(0.9 + Math.random()*0.6)*100)/100 : -Math.round((0.8 + Math.random()*0.45)*100)/100;
+    out.push({ ts, pair: pairs[Math.floor(Math.random()*pairs.length)], direction: i % 2 === 0 ? "LONG" : "SHORT",
+      entry: 100, sl: 99, tp: 101.8, planned_rr: planned, exit_price: win ? 101.8 : 99.1,
+      result: win ? "WIN" : "LOSS", compliance, sl_moved: slMoved, realized_rr: realized,
+      failed_items: failed, aligned_tfs: aligned, category: cat, notes: "Data demo" });
+  }
+  return out;
+}
+
+/* ---------------- UI helpers ---------------- */
+function catBadge(cat){
+  const kind = {Strong:"g", Moderate:"y", Weak:"y", "No Setup":"r"}[cat] || "";
+  const bg = cat === "Weak" ? ' style="background:#3d2614;color:#ffb74d;border-color:#6d441d"' : "";
+  return `<span class="pill ${kind}"${bg}>${esc(cat)}</span>`;
+}
+function statusBadge(st){
+  if(st === "ENTRY") return `<span class="pill g">🟢 ENTRY</span>`;
+  if(String(st).includes("ENTRY KECIL")) return `<span class="pill y">🟡 ENTRY KECIL</span>`;
+  if(st === "WAIT") return `<span class="pill" style="background:#3d2614;color:#ffb74d;border-color:#6d441d">🟠 WAIT</span>`;
+  return `<span class="pill r">🔴 NO TRADE</span>`;
+}
+function scoreColor(p){ return p >= 80 ? "#26A69A" : p >= 60 ? "#FFCA28" : p >= 40 ? "#FF9800" : "#EF5350"; }
+function showPage(name){
+  const pages = ["scanner","pair","skill","settings"];
+  if(!pages.includes(name)) name = "scanner";
+  for(const p of pages) $("page-" + p).hidden = p !== name;
+  document.querySelectorAll("#mainNav .navbtn").forEach(b => b.classList.toggle("on", b.dataset.page === name));
+  const u = new URL(location.href);
+  u.searchParams.set("view", name);
+  if(name === "pair") u.searchParams.set("pair", currentPair);
+  if($("autoScan").checked) u.searchParams.set("autoscan", "1"); else u.searchParams.delete("autoscan");
+  history.replaceState(null, "", u.toString());
+  window.scrollTo({top: 0});
+}
+function gotoPair(pair){
+  currentPair = normPair(pair);
+  $("pairInput").value = currentPair;
+  showPage("pair");
+  analyzeCurrent(false);
+}
+
+/* ---------------- Scanner page ---------------- */
+function renderScanner(){
+  const rows = S.scanRows || [];
+  $("scanLast").textContent = S.scanTs ? S.scanTs.replace("T", " ").slice(0, 19) : "—";
+  $("scanCount").textContent = rows.length;
+  const counts = {
+    Strong: rows.filter(r => r.category === "Strong" && !r.no_trade).length,
+    Moderate: rows.filter(r => r.category === "Moderate" && !r.no_trade).length,
+    Weak: rows.filter(r => r.category === "Weak" && !r.no_trade).length,
+    Rejected: rows.filter(r => r.no_trade).length
+  };
+  $("scanKpis").innerHTML = [["Strong Setups", counts.Strong], ["Moderate", counts.Moderate],
+    ["Weak / Watch", counts.Weak], ["Ditolak Override", counts.Rejected]]
+    .map(([l,v]) => `<div class="card kpi" style="padding:8px 12px;margin:0"><div class="note">${l}</div><div class="v">${v}</div></div>`).join("");
+  const f = (document.querySelector('input[name="scanf"]:checked') || {}).value || "all";
+  let shown = rows;
+  if(f === "rejected") shown = rows.filter(r => r.no_trade);
+  else if(f !== "all") shown = rows.filter(r => r.category === f && !r.no_trade);
+  if(!rows.length){
+    $("scanTableWrap").innerHTML = `<div class="note">Belum ada hasil scan. Tekan <b>Scan Sekarang</b> atau aktifkan Auto-scan di header.</div>`;
+    return;
+  }
+  const trs = shown.map((r,i) => {
+    const col = scoreColor(r.score_pct);
+    const chg = r.change_pct >= 0 ? "up" : "down";
+    const ovr = (r.overrides || []).slice(0,3).map(o => `<span title="${esc(o)}">🛑</span>`).join(" ");
+    return `<tr><td class="note">${i+1}</td><td><b>${esc(r.pair.replace("_","/"))}</b></td><td>${fmtPrice(r.price)}</td>
+      <td class="${chg}">${r.change_pct >= 0 ? "+" : ""}${Number(r.change_pct).toFixed(2)}%</td><td>${fmtUsd(r.quote_volume)}</td>
+      <td>${Number(r.spread_pct).toFixed(3)}%</td>
+      <td style="min-width:110px"><b style="color:${col}">${Number(r.score_pct).toFixed(1)}%</b><div class="scorebar" style="min-width:90px;margin:3px 0 0"><div class="scorefill" style="width:${r.score_pct}%;background:${col}"></div></div></td>
+      <td>${catBadge(r.category)}</td>
+      <td>${r.direction === "LONG" ? '<span class="up">🟢 LONG</span>' : r.direction === "SHORT" ? '<span class="down">🔴 SHORT</span>' : "⚪ —"}</td>
+      <td>${r.rr ? "1:" + Number(r.rr).toFixed(2) : "—"}</td>
+      <td>${statusBadge(r.status)} ${ovr}</td>
+      <td><a data-goto-pair="${esc(r.pair)}">Analisa →</a></td></tr>`;
+  }).join("");
+  $("scanTableWrap").innerHTML = `<table><thead><tr><th>#</th><th>Pair</th><th>Harga</th><th>24h</th><th>Vol 24h</th><th>Spread</th><th>Skor</th><th>Kategori</th><th>Arah</th><th>R:R</th><th>Rekomendasi / Override</th><th></th></tr></thead><tbody>${trs || '<tr><td colspan="12" class="note">Tidak ada pair pada filter ini.</td></tr>'}</tbody></table>`;
+}
+let scanning = false;
+async function doScan(force = true){
+  if(scanning) return; scanning = true;
+  const btn = $("btnScan"), prog = $("scanProgress");
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Scanning…';
+  prog.hidden = false; prog.innerHTML = "";
+  const report = m => { const d = document.createElement("div"); d.textContent = "· " + m; prog.appendChild(d); prog.scrollTop = prog.scrollHeight; };
+  try{
+    await runScan(force, report);
+    renderScanner();
+  }catch(e){
+    report("Gagal: " + (e && e.message ? e.message : e));
+  }finally{
+    scanning = false; btn.disabled = false; btn.textContent = "🔄 Scan Sekarang";
+    setTimeout(() => { prog.hidden = true; }, 4000);
+  }
+}
+
+/* ---------------- Analisa Pair page ---------------- */
+function tfCardsHtml(summary){
+  return [["1d","1D · BIAS MAKRO"],["4h","4H · STRUKTUR"],["1h","1H · KONTEKS & TP"],["15m","15M · ENTRY"]].map(([tf,label]) => {
+    const s = summary[tf] || { bias: "neutral", detail: "" };
+    const cls = s.bias === "bullish" ? "tf-bull" : s.bias === "bearish" ? "tf-bear" : "";
+    const col = s.bias === "bullish" ? "up" : s.bias === "bearish" ? "down" : "neu";
+    const txt = s.bias.toUpperCase();
+    return `<div class="tfcard ${cls}"><div class="tf-label">${label}</div><div class="tf-bias ${col}">${txt}</div><div class="note">${esc(s.detail)}</div></div>`;
+  }).join("");
+}
+function recommendationText(res){
+  const rec = res.recommendation, pair = res.pair.replace("_","/"), sm = res.summary;
+  const sign = tf => { const b = (sm[tf] || {}).bias || "neutral"; return (b === "bullish" ? "🟢 " : b === "bearish" ? "🔴 " : "⚪ ") + b.charAt(0).toUpperCase() + b.slice(1); };
+  const head = rec.status === "ENTRY" ? "🟢" : rec.status.includes("KECIL") ? "🟡" : rec.status === "WAIT" ? "🟠" : "🔴";
+  const lines = [];
+  lines.push(`${head} ${rec.status} — ${pair} (${res.direction === "NONE" ? "—" : res.direction}, entry 15m)`);
+  lines.push("├─ Multi-TF Alignment:");
+  lines.push(`│   1d  ${sign("1d")}  · ${(sm["1d"] || {}).detail || ""}`);
+  lines.push(`│   4h  ${sign("4h")}  · ${(sm["4h"] || {}).detail || ""}`);
+  lines.push(`│   1h  ${sign("1h")}  · ${(sm["1h"] || {}).detail || ""}`);
+  lines.push(`│   15m ${sign("15m")} · Trigger: ${res.trigger_15m || "—"}`);
+  if(rec.entry !== null && rec.entry !== undefined){
+    lines.push(`├─ Entry Zone : ${fmtG(rec.entry_low)} – ${fmtG(rec.entry_high)}   (${rec.entry_basis})`);
+    lines.push(`├─ Stop Loss  : ${fmtG(rec.sl)}             (${rec.sl_basis})`);
+    lines.push(`├─ Take Profit: ${fmtG(rec.tp)}             (${rec.tp_basis}) → R:R ≈ 1:${Number(rec.rr).toFixed(2)}`);
+  }else{
+    lines.push("├─ Entry Zone : — (tidak ada setup layak)", "├─ Stop Loss  : —", "├─ Take Profit: —");
+  }
+  lines.push(`├─ Score      : ${Number(res.score_raw).toFixed(1)}/${res.max_points} (${Number(res.score_pct).toFixed(1)}%) — ${res.category}`);
+  const cnt = {pass:0, warn:0, fail:0}; for(const i of res.checklist) cnt[i.status]++;
+  lines.push(`├─ Checklist  : ✅×${cnt.pass}  ⚠️×${cnt.warn}  ❌×${cnt.fail}`);
+  for(const n of rec.notes.slice(0,5)) lines.push(`│    ⚠️ ${n}`);
+  for(const o of res.overrides) lines.push(`│    🛑 OVERRIDE [${o.effect}]: ${o.rule}`);
+  lines.push(`└─ GTI (Jalur A): ${res.gti_note}`);
+  return lines.join("\n");
+}
+let currentTicker = null;
+function renderPair(){
+  const res = currentRes;
+  if(!res || res.error) return;
+  $("tfCards").innerHTML = tfCardsHtml(res.summary);
+  const d15 = res.analyses["15m"].df;
+  const chg1h = d15.close.length > 5 ? (L(d15.close)/d15.close[d15.close.length-5] - 1)*100 : 0;
+  const chg24 = currentTicker ? currentTicker.change_pct : 0;
+  const kpis = [
+    ["Harga Terakhir", fmtPrice(res.price), ""],
+    ["Δ 1 jam", (chg1h >= 0 ? "+" : "") + chg1h.toFixed(2) + "%", chg1h >= 0 ? "up" : "down"],
+    ["Δ 24 jam", (chg24 >= 0 ? "+" : "") + Number(chg24).toFixed(2) + "%", chg24 >= 0 ? "up" : "down"],
+    ["Spread", Number(res.spread_pct).toFixed(3) + "%", ""],
+    ["ATR 15m", res.atr_pct.toFixed(3) + "%", ""],
+    ["Status GTI", String(res.gti_signal || "—").toUpperCase(), ""]
+  ];
+  $("kpiRow").innerHTML = kpis.map(([l,v,c]) => `<div class="card kpi" style="padding:8px 12px;margin:0"><div class="note">${l}</div><div class="v ${c}">${esc(v)}</div></div>`).join("");
+  // Chart TF buttons
+  const avail = ["15m","1h","4h","1d","5m"].filter(tf => res.analyses[tf]);
+  if(!avail.includes(chartTf)) chartTf = avail[0] || "15m";
+  $("chartTfBtns").innerHTML = avail.map(tf => `<button class="tfbtn ${tf === chartTf ? "on" : ""}" data-tf="${tf}">${tf}</button>`).join("");
+  drawChart();
+  // Checklist
+  const cnt = {pass:0, warn:0, fail:0}; for(const i of res.checklist) cnt[i.status]++;
+  $("checkScoreCard").innerHTML = `<div><b style="font-size:1.2rem">${Number(res.score_pct).toFixed(1)}%</b> <span class="note">(${Number(res.score_raw).toFixed(1)} / ${res.max_points} poin)</span> ${catBadge(res.category)} <span class="note" style="float:right">✅ ${cnt.pass} &nbsp; ⚠️ ${cnt.warn} &nbsp; ❌ ${cnt.fail}</span></div>
+    <div class="scorebar" style="min-width:0;height:9px"><div class="scorefill" style="width:${res.score_pct}%;background:${scoreColor(res.score_pct)}"></div></div>
+    <div class="note">Penalti: GTI ${res.gti_penalty} · CHoCH 15m ${res.choch15_penalty} · faktor ❌ ×${S.settings.penalty_factor}</div>`;
+  const rows = res.checklist.map(it => {
+    const icon = it.status === "pass" ? "✅" : it.status === "warn" ? "⚠️" : "❌";
+    return `<tr><td class="chk-id">${esc(it.id)}</td><td>${icon}</td><td><b>${esc(it.name)}</b><div class="chk-det">${esc(it.detail)}</div></td><td class="note">${esc(it.tf)}</td><td style="text-align:right;color:#90a4ae">${it.weight > 0 ? it.weight : "—"}</td></tr>`;
+  }).join("");
+  $("checkTableWrap").innerHTML = `<table><thead><tr><th>#</th><th></th><th>Item Checklist</th><th>TF</th><th style="text-align:right">Bobot</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $("overrideWrap").innerHTML = res.overrides.length
+    ? `<div class="sec">Hard Override Rules</div>` + res.overrides.map(o => `<div class="insight err">🛑 <b>${esc(o.effect)}</b> — ${esc(o.rule)}</div>`).join("")
+    : "";
+  $("recText").textContent = recommendationText(res);
+  // GTI panel
+  const gti = res._gti;
+  if(gti && gti.timeframes){
+    const trs = ["15m","1h","4h","1d"].map(tf => {
+      const x = gti.timeframes[tf] || {};
+      const al = x.ma_alignment || "—";
+      const cls = al === "bullish" ? "up" : al === "bearish" ? "down" : "neu";
+      return `<tr><td><b>${tf}</b></td><td>${esc(x.rsi_zone || "—")}</td><td>${esc(x.macd_signal || "—")}</td><td class="${cls}">${esc(al)}</td><td>${isNum(x.adx) ? Number(x.adx).toFixed(1) : "—"}</td></tr>`;
+    }).join("");
+    const sigKind = gti.signal === "bullish" ? "g" : gti.signal === "bearish" ? "r" : "";
+    $("gtiPanel").innerHTML = `<div style="margin-bottom:6px">Aggregate GTI: <span class="pill ${sigKind}">${esc(String(gti.signal || "—").toUpperCase())}</span> <span class="note">· ${esc(gti._source || "")}</span></div>
+      <table><thead><tr><th>TF</th><th>RSI</th><th>MACD</th><th>MA Align</th><th>ADX</th></tr></thead><tbody>${trs}</tbody></table>
+      <div class="note" style="margin-top:6px">${esc(res.gti_note)}</div>`;
+  }else{
+    $("gtiPanel").innerHTML = `<div class="note">GTI Feature tidak tersedia (butuh Worker /api/gti) — fallback penuh ke Jalur B.<br>${esc(res.gti_note)}</div>`;
+  }
+  renderSkillSnippet();
+}
+function renderSkillSnippet(){
+  const rep = skillReport(S.trades);
+  const pfStr = rep.profit_factor === Infinity ? "∞" : rep.profit_factor.toFixed(2);
+  $("skillSnippet").innerHTML = `<div><b style="font-size:1.15rem">${rep.win_rate.toFixed(0)}%</b> <span class="note">win-rate · ${rep.total} trade · PF ${pfStr}</span></div>
+    <div class="insight">${esc(rep.insights[0] || "")}</div>`;
+}
+async function analyzeCurrent(force = false){
+  const pair = normPair($("pairInput").value);
+  if(!pair.includes("_")){ $("pairMsg").innerHTML = `<span class="down">Format pair tidak valid. Contoh: BTC_USDT</span>`; return; }
+  $("pairInput").value = pair; currentPair = pair;
+  const btn = $("btnAnalyze");
+  btn.disabled = true; $("pairMsg").innerHTML = `<span class="spin"></span> Mengambil data multi-TF &amp; GTI untuk ${esc(pair)}…`;
+  try{
+    const tfs = ["1d","4h","1h","15m"];
+    if(S.settings.use_5m) tfs.push("5m");
+    const analyses = await fetchAnalyses(pair, tfs, force);
+    if(!pairTickers.length){ try{ await loadPairList(); }catch(e){} }
+    currentTicker = pairTickers.find(t => t.pair === pair) || null;
+    const ob = await gateOrderBook(pair, 25, force).catch(() => ({}));
+    const gti = S.settings.gti_confirm ? await gateGti(pair.split("_")[0], force) : null;
+    const res = analyzePair(pair, analyses, { ticker: currentTicker, orderbook: ob, gti, settings: S.settings });
+    res._gti = gti;
+    currentRes = res;
+    if(res.error){ $("pairMsg").innerHTML = `<span class="down">${esc(res.error)}</span>`; }
+    else{
+      $("pairMsg").innerHTML = "";
+      if(!chartTf || !["15m","1h","4h","1d","5m"].includes(chartTf)) chartTf = "15m";
+      renderPair();
+      cacheInfo();
+    }
+    const pill = $("statusGti");
+    if(gti){ pill.textContent = "Jalur A · GTI ● Aktif"; pill.className = "pill g"; }
+  }catch(e){
+    $("pairMsg").innerHTML = `<span class="down">Gagal: ${esc(e && e.message ? e.message : e)}</span>`;
+  }finally{ btn.disabled = false; }
+}
+function renderTickerTape(){
+  const tape = $("tickerTape");
+  if(!tape || !pairTickers.length) return;
+  const items = pairTickers.slice(0, 14).map(t => {
+    const up = t.change_pct >= 0;
+    return `<span class="tape-item"><b>${esc(t.pair.replace("_","/"))}</b> ${fmtPrice(t.last)} <span class="${up ? "up" : "down"}">${up ? "▲" : "▼"} ${Math.abs(t.change_pct).toFixed(2)}%</span></span>`;
+  }).join('<span class="tape-sep">◆</span>');
+  tape.innerHTML = items + '<span class="tape-sep">◆</span>' + items;
+}
+async function loadPairList(){
+  const all = await gateTickers();
+  pairTickers = all.filter(t => t.quote === "USDT" && t.last > 0).sort((a,b) => b.quote_volume - a.quote_volume);
+  $("pairsList").innerHTML = pairTickers.slice(0, 600).map(t => `<option value="${esc(t.pair)}">`).join("");
+  const pill = $("statusSpot");
+  pill.textContent = `Jalur B · Spot ● ${all.length} pair`;
+  pill.className = "pill g";
+  cacheInfo();
+  renderTickerTape();
+  return pairTickers;
+}
+
+/* ---------------- Chart (Plotly + fallback canvas) ---------------- */
+function rgba(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; }
+function drawChart(){
+  const el = $("chart");
+  const a = currentRes && currentRes.analyses ? currentRes.analyses[chartTf] : null;
+  if(!a){ el.innerHTML = `<div class="card note">Data timeframe ${chartTf} tidak tersedia untuk pair ini.</div>`; return; }
+  const rec = chartTf === "15m" ? currentRes.recommendation : null;
+  if(window.Plotly){ try{ buildPlotlyChart(a, rec); return; }catch(e){ /* lanjut fallback */ } }
+  drawCanvasChart(a, rec);
+}
+function buildPlotlyChart(a, rec){
+  const df = a.df, n = df.close.length, start = Math.max(0, n - 110), len = n - start;
+  const sl = arr => arr.slice(start);
+  const dates = sl(df.time).map(ms => new Date(ms).toISOString());
+  const GRN = "#26A69A", RED = "#EF5350", BG = "#0a111c", GRID = "#1a2a40";
+  const traces = [{ type: "candlestick", x: dates, open: sl(df.open), high: sl(df.high), low: sl(df.low), close: sl(df.close),
+    name: "OHLC", increasing: { line: { color: GRN }, fillcolor: GRN }, decreasing: { line: { color: RED }, fillcolor: RED } }];
+  const line = (y, name, color, width, dash, yaxis = "y") => traces.push({ type: "scatter", mode: "lines", x: dates, y, name, yaxis,
+    line: { color, width, dash: dash || "solid" }, opacity: .9 });
+  line(sl(df.ema9), "EMA 9", "#FFCA28", 1.1); line(sl(df.ema21), "EMA 21", "#42A5F5", 1.1); line(sl(df.ema50), "EMA 50", "#FF9800", 1.8);
+  line(sl(df.vwap), "VWAP", "#ECEFF1", 1.4, "dash");
+  line(sl(df.vwap_upper1), "VWAP +1σ", "#90A4AE", .9, "dot"); line(sl(df.vwap_lower1), "VWAP −1σ", "#90A4AE", .9, "dot");
+  line(sl(df.vwap_upper2), "VWAP +2σ", RED, .9, "dot"); line(sl(df.vwap_lower2), "VWAP −2σ", RED, .9, "dot");
+  // Volume (y2)
+  traces.push({ type: "bar", x: dates, y: sl(df.volume), name: "Volume", yaxis: "y2", opacity: .55,
+    marker: { color: sl(df.close).map((c,i) => c >= sl(df.open)[i] ? GRN : RED) } });
+  traces.push({ type: "scatter", mode: "lines", x: dates, y: sl(df.vol_ma20), name: "MA Vol 20", yaxis: "y2", line: { color: "#90A4AE", width: 1.1 } });
+  const spikeIdx = []; sl(df.vol_ratio).forEach((v,i) => { if(isNum(v) && v >= 1.25) spikeIdx.push(i); });
+  if(spikeIdx.length) traces.push({ type: "scatter", mode: "markers", x: spikeIdx.map(i => dates[i]), y: spikeIdx.map(i => sl(df.volume)[i]),
+    name: "Volume spike", yaxis: "y2", marker: { color: "#FFCA28", size: 5, symbol: "triangle-up" } });
+  // RSI (y3)
+  line(sl(df.rsi14), "RSI 14", "#B388FF", 1.4, "solid", "y3");
+  // MACD (y4)
+  traces.push({ type: "bar", x: dates, y: sl(df.macd_hist), name: "MACD Hist", yaxis: "y4", opacity: .65,
+    marker: { color: sl(df.macd_hist).map(v => (v || 0) >= 0 ? GRN : RED) } });
+  line(sl(df.macd), "MACD", "#42A5F5", 1.1, "solid", "y4");
+  line(sl(df.macd_signal), "Signal", "#FF9800", 1.1, "solid", "y4");
+  // ATR (y5)
+  line(sl(df.atr14), "ATR 14", "#4DD0E1", 1.3, "solid", "y5");
+  line(sl(df.atr14).map(v => isNum(v) ? v*2 : null), "2×ATR (batas SL)", RED, 1.0, "dash", "y5");
+
+  const shapes = [], annotations = [];
+  // FVG
+  let shownF = 0;
+  for(const z of a.fvgs){
+    const i = z.idx - start;
+    if(i < -30 || i >= len || shownF >= 14) continue;
+    const endI = Math.min(len-1, i + (z.mitigated ? 6 : 18));
+    const c = z.direction === "bullish" ? GRN : RED;
+    shapes.push({ type: "rect", x0: dates[Math.max(0,i)], x1: dates[endI], y0: z.bottom, y1: z.top, xref: "x", yref: "y",
+      fillcolor: rgba(c, z.mitigated ? .06 : .16), line: { color: c, width: .7, dash: z.mitigated ? "dot" : "solid" } });
+    shownF++;
+  }
+  // S/R
+  a.sr.slice(0,6).forEach(lv => {
+    shapes.push({ type: "line", x0: 0, x1: 1, xref: "paper", y0: lv.price, y1: lv.price, yref: "y",
+      line: { color: lv.touches >= 3 ? "#FFA726" : "#78909C", width: 1 } });
+    annotations.push({ x: 1, xref: "paper", y: lv.price, yref: "y", text: `${lv.role === "resistance" ? "R" : "S"} ${lv.touches}x`,
+      showarrow: false, xanchor: "right", font: { size: 9, color: "#90A4AE" } });
+  });
+  // BOS / CHoCH
+  let shownE = 0;
+  for(const ev of a.events.slice(-10)){
+    const i = ev.idx - start;
+    if(i < 0 || shownE >= 8) continue;
+    const c = ev.direction === "bullish" ? GRN : RED, isC = ev.type === "CHoCH";
+    shapes.push({ type: "line", x0: dates[i], x1: dates[Math.min(len-1, i+12)], y0: ev.level, y1: ev.level, xref: "x", yref: "y",
+      line: { color: c, width: isC ? 2.2 : 1.1, dash: isC ? "solid" : "dash" } });
+    annotations.push({ x: dates[i], y: ev.level, xref: "x", yref: "y", text: `${isC ? "⚠️ " : ""}${ev.type}`, showarrow: false,
+      yshift: ev.direction === "bullish" ? 9 : -9, font: { size: 9, color: c }, bgcolor: BG });
+    shownE++;
+  }
+  // Entry / SL / TP
+  if(rec && rec.entry !== null && rec.entry !== undefined && rec.status !== "NO TRADE"){
+    if(isNum(rec.entry_low))
+      shapes.push({ type: "rect", x0: dates[Math.max(0, len-12)], x1: dates[len-1], y0: rec.entry_low, y1: rec.entry_high, xref: "x", yref: "y",
+        fillcolor: rgba("#29B6F6", .22), line: { color: "#29B6F6", width: 1 } });
+    [["sl", RED, "SL"], ["tp", GRN, "TP"], ["entry", "#29B6F6", "ENTRY"]].forEach(([k, color, tag]) => {
+      const v = rec[k]; if(!isNum(v)) return;
+      shapes.push({ type: "line", x0: 0, x1: 1, xref: "paper", y0: v, y1: v, yref: "y", line: { color, width: 1.6, dash: k === "entry" ? "dash" : "solid" } });
+      annotations.push({ x: 0, xref: "paper", y: v, yref: "y", text: `${tag} ${fmtG(v)}`, showarrow: false, xanchor: "left", font: { size: 9, color } });
+    });
+    if(len >= 2) annotations.push({ x: dates[len-2], y: sl(df.low)[len-2], xref: "x", yref: "y", text: "▲ TRIGGER", showarrow: true,
+      arrowhead: 2, arrowcolor: "#FFCA28", font: { size: 9, color: "#FFCA28" }, yshift: -22 });
+  }
+  // RSI 70/30
+  shapes.push({ type: "line", x0: 0, x1: 1, xref: "paper", y0: 70, y1: 70, yref: "y3", line: { color: RED, width: .8, dash: "dash" } });
+  shapes.push({ type: "line", x0: 0, x1: 1, xref: "paper", y0: 30, y1: 30, yref: "y3", line: { color: GRN, width: .8, dash: "dash" } });
+
+  const layout = {
+    template: "plotly_dark", paper_bgcolor: BG, plot_bgcolor: BG, font: { color: "#cbd5e1", size: 10 },
+    height: 900, margin: { l: 72, r: 92, t: 36, b: 20 }, hovermode: "x unified", bargap: .15,
+    legend: { orientation: "h", y: 1.01, x: 0, font: { size: 9 } },
+    shapes, annotations,
+    xaxis: { type: "date", domain: [0,1], anchor: "y5", range: [dates[0], dates[len-1]], rangeslider: { visible: false }, gridcolor: GRID, showgrid: true },
+    yaxis:  { domain: [.548, 1], gridcolor: GRID, zeroline: false },
+    yaxis2: { domain: [.428, .526], gridcolor: GRID, zeroline: false, showticklabels: true },
+    yaxis3: { domain: [.279, .406], range: [0,100], title: { text: "RSI" }, gridcolor: GRID, zeroline: false },
+    yaxis4: { domain: [.130, .257], gridcolor: GRID, zeroline: false },
+    yaxis5: { domain: [0, .108], gridcolor: GRID, zeroline: false },
+  };
+  Plotly.react("chart", traces, layout, { displaylogo: false, responsive: true, displayModeBar: false });
+}
+function drawCanvasChart(a, rec){
+  const el = $("chart");
+  const df = a.df, n = df.close.length, start = Math.max(0, n-110), len = n-start;
+  const W = Math.min(el.clientWidth || 1100, 1400), H = 560;
+  el.innerHTML = `<canvas id="cf" width="${W}" height="${H}" style="width:100%;background:#0a111c;border:1px solid #1f2d3b;border-radius:8px"></canvas><div class="note">Mode fallback canvas (CDN Plotly tidak terjangkau) — candle + EMA50/21 + Entry/SL/TP.</div>`;
+  const cv = $("cf"), ctx = cv.getContext("2d");
+  const padL = 64, padR = 90, padT = 14, priceH = 380, volT = 410, volH = 110;
+  let lo = Infinity, hi = -Infinity, vmax = 0;
+  for(let i=start;i<n;i++){ lo = Math.min(lo, df.low[i]); hi = Math.max(hi, df.high[i]); vmax = Math.max(vmax, df.volume[i]); }
+  if(rec && isNum(rec.sl)){ lo = Math.min(lo, rec.sl); hi = Math.max(hi, rec.tp || rec.sl); }
+  const pad = (hi-lo)*0.06 || hi*0.01; lo -= pad; hi += pad;
+  const X = i => padL + (i/(len-1))*(W-padL-padR);
+  const Y = p => padT + (1 - (p-lo)/(hi-lo))*priceH;
+  ctx.font = "11px sans-serif";
+  ctx.strokeStyle = "#1d2836"; ctx.fillStyle = "#8b9db0";
+  for(let g=0;g<=4;g++){ const p = lo + (hi-lo)*g/4, y = Y(p); ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke(); ctx.fillText(fmtG(p), 6, y+4); }
+  const bw = Math.max(2, (W-padL-padR)/len*0.62);
+  for(let k=0;k<len;k++){
+    const i = start+k, up = df.close[i] >= df.open[i], c = up ? "#26A69A" : "#EF5350";
+    ctx.strokeStyle = c; ctx.fillStyle = c;
+    ctx.beginPath(); ctx.moveTo(X(k), Y(df.high[i])); ctx.lineTo(X(k), Y(df.low[i])); ctx.stroke();
+    const y1 = Y(Math.max(df.open[i], df.close[i])), y2 = Y(Math.min(df.open[i], df.close[i]));
+    ctx.fillRect(X(k)-bw/2, y1, bw, Math.max(1, y2-y1));
+    ctx.globalAlpha = .65; const vh = vmax ? df.volume[i]/vmax*volH : 0;
+    ctx.fillRect(X(k)-bw/2, volT + (volH-vh), bw, vh); ctx.globalAlpha = 1;
+  }
+  const plotLine = (arr, color) => { ctx.strokeStyle = color; ctx.beginPath(); let started = false;
+    for(let k=0;k<len;k++){ const v = arr[start+k]; if(!isNum(v)) continue; const x = X(k), y = Y(v); if(!started){ ctx.moveTo(x,y); started = true; } else ctx.lineTo(x,y); } ctx.stroke(); };
+  plotLine(df.ema21, "#42A5F5"); plotLine(df.ema50, "#FF9800");
+  if(rec && isNum(rec.entry)){
+    const hline = (v, color, tag, dash) => { if(!isNum(v)) return; ctx.strokeStyle = color; ctx.setLineDash(dash || []);
+      ctx.beginPath(); ctx.moveTo(padL, Y(v)); ctx.lineTo(W-padR, Y(v)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = color; ctx.fillText(tag + " " + fmtG(v), W-padR+6, Y(v)+4); };
+    hline(rec.tp, "#26A69A", "TP"); hline(rec.sl, "#EF5350", "SL"); hline(rec.entry, "#29B6F6", "ENTRY", [6,4]);
+  }
+  ctx.fillStyle = "#8b9db0"; ctx.fillText("Vol", 6, volT+12);
+}
+
+/* ---------------- Skill page ---------------- */
+function pfFmt(pf){ return pf === Infinity ? "∞" : Number(pf).toFixed(2); }
+function renderSkill(){
+  const rep = skillReport(S.trades);
+  $("skillKpis").innerHTML = [
+    ["Total Trade", rep.total], ["Win-Rate", rep.win_rate.toFixed(0) + "%"], ["Profit Factor", pfFmt(rep.profit_factor)],
+    ["Avg R:R Aktual", (rep.avg_realized_rr >= 0 ? "+" : "") + rep.avg_realized_rr.toFixed(2)], ["SL Digeser (Loss)", rep.sl_moved_losses]
+  ].map(([l,v]) => `<div class="card kpi" style="padding:10px 13px;margin:0"><div class="note">${l}</div><div class="v">${esc(v)}</div></div>`).join("");
+  $("skillInsights").innerHTML = rep.insights.map(i => `<div class="insight">${esc(i)}</div>`).join("");
+  // Journal
+  if(S.trades.length){
+    $("journalWrap").innerHTML = `<table><thead><tr><th>ID</th><th>Waktu (UTC)</th><th>Pair</th><th>Arah</th><th>Kategori</th><th>Hasil</th><th>R:R</th><th>Patuh</th><th>SL Geser</th><th>TF Searah</th><th></th></tr></thead><tbody>` +
+      S.trades.slice(0,80).map(t => `<tr><td>${esc(t.id)}</td><td>${esc(String(t.ts || "").slice(0,16).replace("T"," "))}</td><td>${esc(t.pair)}</td><td>${esc(t.direction || "")}</td><td>${esc(t.category || "—")}</td>
+        <td class="${t.result === "WIN" ? "up" : t.result === "LOSS" ? "down" : ""}">${esc(t.result)}</td><td>${isNum(t.realized_rr) ? Number(t.realized_rr).toFixed(2) : "—"}</td>
+        <td>${t.compliance ? "✅" : "❌"}</td><td>${t.sl_moved ? "⚠️" : "—"}</td><td>${t.aligned_tfs ?? 0}</td>
+        <td><button data-del-trade="${esc(t.id)}" style="padding:3px 9px;font-size:.78rem">🗑️</button></td></tr>`).join("") + "</tbody></table>";
+  }else{
+    $("journalWrap").innerHTML = `<span class="note">Belum ada trade tercatat. Simpan rekomendasi dari halaman Analisa Pair, catat hasil manual, atau muat data demo di bawah.</span>`;
+  }
+  // Recommendations history
+  if(S.recs.length){
+    $("recHistoryWrap").innerHTML = `<table><thead><tr><th>ID</th><th>Waktu (UTC)</th><th>Pair</th><th>Arah</th><th>Skor %</th><th>Kategori</th><th>Entry</th><th>SL</th><th>TP</th><th>R:R</th></tr></thead><tbody>` +
+      S.recs.slice(0,40).map(r => `<tr><td>${esc(r.id)}</td><td>${esc(String(r.ts || "").slice(0,16).replace("T"," "))}</td><td>${esc(r.pair)}</td><td>${esc(r.direction || "")}</td><td>${isNum(r.score_pct) ? Number(r.score_pct).toFixed(1) : "—"}</td><td>${esc(r.category || "—")}</td><td>${fmtG(r.entry)}</td><td>${fmtG(r.sl)}</td><td>${fmtG(r.tp)}</td><td>${isNum(r.rr) ? Number(r.rr).toFixed(2) : "—"}</td></tr>`).join("") + "</tbody></table>";
+  }else{
+    $("recHistoryWrap").innerHTML = `<span class="note">Belum ada rekomendasi tersimpan.</span>`;
+  }
+  renderSkillCharts(rep);
+  renderSkillSnippet();
+}
+function skillChartBase(title){
+  return { paper_bgcolor: "#101a29", plot_bgcolor: "#101a29", font: { color: "#cbd5e1", size: 10 },
+    margin: { l: 36, r: 16, t: 42, b: 30 }, title: { text: title, font: { size: 13 } }, showlegend: false };
+}
+function renderSkillCharts(rep){
+  const has = window.Plotly;
+  const note = id => { const el = $(id); if(el) el.innerHTML = `<div class="note" style="padding:30px 6px">Data belum cukup / Plotly tidak terjangkau.</div>`; };
+  if(!has){ ["chCat","chAlign","chCum","chFail"].forEach(note); return; }
+  try{
+    ["chCat","chAlign","chCum","chFail"].forEach(id => { const el = $(id); if(el) el.innerHTML = ""; });
+    const cats = [["Strong","Strong (≥80%)","#26A69A"],["Moderate","Moderate (60–79%)","#FFCA28"],["Weak","Weak (40–59%)","#EF5350"]];
+    Plotly.react("chCat", [{ type: "bar", x: cats.map(c => c[1]), y: cats.map(c => rep.by_cat[c[0]][0] || 0),
+      text: cats.map(c => { const [v,n] = rep.by_cat[c[0]]; return n ? v.toFixed(0) + "%" : "—"; }), marker: { color: cats.map(c => c[2]) } }],
+      {...skillChartBase("Win-rate per Kategori Setup"), height: 300, yaxis: { range: [0,100] }}, { displaylogo: false, responsive: true, displayModeBar: false });
+    const alK = [4,3,2,1], alL = ["4 TF searah","3 TF searah","2 TF searah","≤1 TF"];
+    Plotly.react("chAlign", [{ type: "bar", x: alL, y: alK.map(k => rep.by_alignment[k][0] || 0),
+      text: alK.map(k => { const [v,n] = rep.by_alignment[k]; return n ? v.toFixed(0) + "%" : "—"; }),
+      marker: { color: ["#26A69A","#FFCA28","#FF9800","#EF5350"] } }],
+      {...skillChartBase("Win-rate per Multi-TF Alignment"), height: 300, yaxis: { range: [0,100] }}, { displaylogo: false, responsive: true, displayModeBar: false });
+    const closed = S.trades.filter(t => ["WIN","LOSS","BE"].includes(t.result)).slice().sort((a,b) => String(a.ts).localeCompare(String(b.ts)));
+    let cum = 0; const xs = [], ys = [];
+    for(const t of closed){ cum += (t.realized_rr || 0); xs.push(t.ts); ys.push(Math.round(cum*100)/100); }
+    if(xs.length) Plotly.react("chCum", [{ type: "scatter", mode: "lines", x: xs, y: ys, line: { color: "#26A69A", width: 2 } }],
+      {...skillChartBase("Akumulasi R:R Realisasi"), height: 280, shapes: [{ type: "line", x0: 0, x1: 1, xref: "paper", y0: 0, y1: 0, yref: "y", line: { color: "#78909C", dash: "dash" } }]},
+      { displaylogo: false, responsive: true, displayModeBar: false });
+    else note("chCum");
+    const fails = Object.entries(rep.fail_loss_counter).sort((a,b) => a[1]-b[1]);
+    if(fails.length) Plotly.react("chFail", [{ type: "bar", orientation: "h", x: fails.map(f => f[1]),
+      y: fails.map(f => META_NAME[f[0]] || f[0]), marker: { color: "#EF5350" } }],
+      {...skillChartBase("Item Checklist ❌ Tersering saat Loss"), height: 280, margin: { l: 215, r: 18, t: 42, b: 30 }, yaxis: { automargin: true }}, { displaylogo: false, responsive: true, displayModeBar: false });
+    else note("chFail");
+  }catch(e){ /* chart gagal — tabel tetap tampil */ }
+}
+
+/* ---------------- Settings page ---------------- */
+function renderSettingsForm(){
+  const s = S.settings;
+  $("set-minvol").value = s.min_quote_volume; $("set-spread").value = s.max_spread_pct;
+  $("set-depth").value = s.min_depth_05pct; $("set-age").value = s.min_pair_age_days;
+  $("set-penalty").value = s.penalty_factor; $("set-strong").value = s.score_strong;
+  $("set-mod").value = s.score_moderate; $("set-weak").value = s.score_weak;
+  $("set-maxsl").value = s.max_sl_atr; $("set-minrr").value = s.min_rr;
+  $("set-use5").checked = !!s.use_5m; $("set-gti").checked = !!s.gti_confirm;
+  $("set-watchlist").value = (S.watchlist || []).join(",");
+  $("set-storage").value = LS.get("storage_mode", "auto") || "auto";
+  $("weightsGrid").innerHTML = CHECKLIST_META.map(([id,name,tf]) =>
+    `<div><label>${esc(id)} · ${esc(name)} (${esc(tf)})</label><input type="number" min="0" max="5" step="1" id="w_${esc(id)}" value="${s.weights[id] ?? 0}" style="width:100%"></div>`).join("");
+  updateWeightTotal();
+  $("weightsGrid").querySelectorAll("input").forEach(inp => inp.addEventListener("input", updateWeightTotal));
+}
+function updateWeightTotal(){
+  let tot = 0, totNo5 = 0;
+  for(const [id] of CHECKLIST_META){ const el = $("w_" + id); if(!el) continue; const v = parseInt(el.value || "0", 10) || 0; tot += v; if(id !== "1e") totNo5 += v; }
+  $("weightTotal").textContent = `${tot} poin (tanpa 5m: ${totNo5})`;
+}
+async function collectAndSaveSettings(){
+  const num = (id, fb) => { const v = parseFloat($(id).value); return isNum(v) ? v : fb; };
+  const weights = {};
+  for(const [id] of CHECKLIST_META){ const el = $("w_" + id); weights[id] = el ? (parseInt(el.value || "0", 10) || 0) : DEFAULT_SETTINGS.weights[id]; }
+  S.settings = { min_quote_volume: num("set-minvol", DEFAULT_SETTINGS.min_quote_volume),
+    max_spread_pct: num("set-spread", DEFAULT_SETTINGS.max_spread_pct),
+    min_depth_05pct: num("set-depth", DEFAULT_SETTINGS.min_depth_05pct),
+    min_pair_age_days: num("set-age", DEFAULT_SETTINGS.min_pair_age_days),
+    penalty_factor: num("set-penalty", DEFAULT_SETTINGS.penalty_factor),
+    score_strong: num("set-strong", DEFAULT_SETTINGS.score_strong),
+    score_moderate: num("set-mod", DEFAULT_SETTINGS.score_moderate),
+    score_weak: num("set-weak", DEFAULT_SETTINGS.score_weak),
+    max_sl_atr: num("set-maxsl", DEFAULT_SETTINGS.max_sl_atr),
+    min_rr: num("set-minrr", DEFAULT_SETTINGS.min_rr),
+    use_5m: $("set-use5").checked, gti_confirm: $("set-gti").checked, weights };
+  S.watchlist = $("set-watchlist").value.split(",").map(x => normPair(x)).filter(Boolean);
+  const storageMode = $("set-storage") ? $("set-storage").value : "auto";
+  LS.set("storage_mode", storageMode);
+  if(storageMode === "local"){
+    S.apiMode = "localStorage (dipilih)";
+  }else{
+    try{
+      await api("/api/settings", { method: "PUT", body: JSON.stringify({ settings: S.settings, watchlist: S.watchlist }) });
+      S.apiMode = "D1 via Worker";
+    }catch(e){
+      S.apiMode = "localStorage (D1 tak terjangkau)";
+    }
+  }
+  $("statusApi").textContent = "Data · " + S.apiMode;
+  $("statusApi").className = "pill " + (S.apiMode.startsWith("D1") ? "g" : "y");
+  await persistSettings();
+  $("setMsg").textContent = "Tersimpan " + new Date().toISOString().slice(11,19) + " UTC (" + S.apiMode + ")."
+    + (storageMode === "local" ? " Berlaku mulai sekarang." : "");
+}
+
+function exportBackup(){
+  const data = { app: "scalping-dss", exported_at: new Date().toISOString(),
+    settings: S.settings, watchlist: S.watchlist, trades: S.trades, recommendations: S.recs,
+    scan: { ts: S.scanTs, rows: S.scanRows } };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "scalping-dss-backup-" + new Date().toISOString().slice(0,10) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  $("storageMsg").textContent = `Backup diekspor: ${S.trades.length} trade, ${S.recs.length} rekomendasi. Simpan file ini di tempat aman.`;
+}
+async function importBackupFile(file){
+  const msg = $("storageMsg");
+  if(S.apiMode.startsWith("D1")){
+    msg.textContent = "Mode D1 aktif — impor dinonaktifkan agar data D1 tidak terduplikasi. Pilih mode localStorage lalu Simpan Pengaturan untuk mengimpor (ekspor tetap bisa).";
+    return;
+  }
+  try{
+    const data = JSON.parse(await file.text());
+    if(!data || !Array.isArray(data.trades)) throw new Error("Format backup tidak dikenali (field trades tidak ada).");
+    S.trades = data.trades.map(normalizeTrade);
+    S.recs = Array.isArray(data.recommendations) ? data.recommendations : [];
+    if(data.settings) S.settings = {...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), ...data.settings,
+      weights: {...DEFAULT_SETTINGS.weights, ...(data.settings.weights || {})}};
+    if(Array.isArray(data.watchlist)) S.watchlist = data.watchlist;
+    if(data.scan){ S.scanTs = data.scan.ts || null; S.scanRows = data.scan.rows || []; }
+    lsMirror();
+    renderSettingsForm(); renderScanner(); renderSkill();
+    msg.textContent = `Impor berhasil: ${S.trades.length} trade & ${S.recs.length} rekomendasi dimuat ke localStorage.`;
+  }catch(e){
+    msg.textContent = "Impor gagal: " + (e && e.message ? e.message : e);
+  }
+}
+/* ---------------- Auto-scan ---------------- */
+let autoTimer = null;
+function setAuto(on, runImmediate = true){
+  $("autoScan").checked = on;
+  LS.set("autoscan", on);
+  const pill = $("scanMode");
+  pill.textContent = on ? "AUTO 60s" : "MANUAL";
+  pill.className = "pill " + (on ? "g" : "");
+  if(autoTimer){ clearInterval(autoTimer); autoTimer = null; }
+  if(on){
+    if(runImmediate && !S.scanRows.length) doScan(false);
+    autoTimer = setInterval(() => doScan(false), 60000);
+  }
+  const u = new URL(location.href);
+  if(on) u.searchParams.set("autoscan", "1"); else u.searchParams.delete("autoscan");
+  history.replaceState(null, "", u.toString());
+}
+
+/* ---------------- Init ---------------- */
+async function init(){
+  const clockEl = $("utcClock");
+  const tickClock = () => { if(clockEl) clockEl.textContent = new Date().toISOString().slice(11,19) + " UTC"; };
+  tickClock(); setInterval(tickClock, 1000);
+  await loadState();
+  renderSettingsForm();
+  renderScanner();
+  renderSkill();
+  cacheInfo();
+  const params = new URLSearchParams(location.search);
+  const view = params.get("view") || "scanner";
+  if(params.get("pair")){ currentPair = normPair(params.get("pair")); $("pairInput").value = currentPair; }
+  showPage(view);
+  loadPairList().catch(() => { const p = $("statusSpot"); p.textContent = "Jalur B · Offline"; p.className = "pill r"; });
+  if(LS.get("storage_mode", "auto") !== "local")
+    gateGti("BTC").then(g => { if(g){ const p = $("statusGti"); p.textContent = "Jalur A · GTI ● Aktif"; p.className = "pill g"; } });
+  const autoWanted = params.get("autoscan") === "1" || LS.get("autoscan", false) === true;
+  setAuto(autoWanted, autoWanted && !S.scanRows.length);
+  if(view === "pair") analyzeCurrent(false);
+}
+function bindEvents(){
+  $("mainNav").addEventListener("click", e => {
+    const b = e.target.closest("[data-page]"); if(b) showPage(b.dataset.page);
+  });
+  $("btnScan").addEventListener("click", () => doScan(true));
+  $("btnClearCache").addEventListener("click", () => { memCache.clear(); scanFull = {}; cacheInfo(); });
+  $("autoScan").addEventListener("change", e => setAuto(e.target.checked, e.target.checked));
+  $("scanFilter").addEventListener("change", renderScanner);
+  $("btnAnalyze").addEventListener("click", () => analyzeCurrent(true));
+  $("pairInput").addEventListener("keydown", e => { if(e.key === "Enter") analyzeCurrent(true); });
+  $("btnSaveRec").addEventListener("click", async () => {
+    if(!currentRes || currentRes.error){ $("pairMsg").innerHTML = `<span class="down">Analisa dulu sebelum menyimpan rekomendasi.</span>`; return; }
+    const saved = await addRecommendation(currentRes);
+    $("pairMsg").innerHTML = `<span class="up">✅ Rekomendasi #${esc(saved.id)} tersimpan (${S.apiMode}).</span>`;
+    renderSkill();
+  });
+  $("chartTfBtns").addEventListener("click", e => {
+    const b = e.target.closest("[data-tf]"); if(!b) return;
+    chartTf = b.dataset.tf;
+    document.querySelectorAll("#chartTfBtns .tfbtn").forEach(x => x.classList.toggle("on", x.dataset.tf === chartTf));
+    drawChart();
+  });
+  $("btnSaveTrade").addEventListener("click", async () => {
+    const entry = parseFloat($("tf-entry").value || "0"), exit = parseFloat($("tf-exit").value || "0");
+    const sl = parseFloat($("tf-sl").value || "0"), tp = parseFloat($("tf-tp").value || "0");
+    if(!(entry > 0 && exit > 0)){ $("tradeMsg").textContent = "Entry & Exit wajib > 0."; return; }
+    const dir = $("tf-dir").value;
+    const diff = dir === "LONG" ? exit - entry : entry - exit;
+    const risk = sl > 0 ? Math.abs(entry - sl) : 1;
+    const failed = $("tf-failed").value.split(/[,\s]+/).map(x => x.trim()).filter(Boolean);
+    await addTrade({ pair: normPair($("tf-pair").value || currentPair), direction: dir, entry, sl: sl || null, tp: tp || null,
+      planned_rr: tp > 0 ? Math.round(Math.abs(tp-entry)/risk*100)/100 : 1.5, exit_price: exit,
+      result: $("tf-result").value, category: $("tf-cat").value, aligned_tfs: parseInt($("tf-aligned").value || "0", 10) || 0,
+      compliance: $("tf-comp").checked, sl_moved: $("tf-moved").checked, realized_rr: Math.round(diff/risk*100)/100,
+      failed_items: failed, notes: $("tf-notes").value });
+    $("tradeMsg").textContent = "Trade tercatat. Skill Feedback diperbarui.";
+    renderSkill();
+  });
+  $("btnSeedDemo").addEventListener("click", async () => {
+    await clearDemoTrades();
+    for(const t of seedDemoTrades(24)) await addTrade(t);
+    renderSkill();
+  });
+  $("btnClearDemo").addEventListener("click", async () => { await clearDemoTrades(); renderSkill(); });
+  $("btnSaveSettings").addEventListener("click", collectAndSaveSettings);
+  $("btnExportData").addEventListener("click", exportBackup);
+  $("btnImportData").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    if(f) importBackupFile(f);
+    e.target.value = "";
+  });
+  document.addEventListener("click", async e => {
+    const gp = e.target.closest("[data-goto-pair]");
+    if(gp){ gotoPair(gp.dataset.gotoPair); return; }
+    const del = e.target.closest("[data-del-trade]");
+    if(del){ await deleteTrade(del.dataset.delTrade); renderSkill(); }
+  });
+}
+async function clearDemoTrades(){
+  const demos = S.trades.filter(t => t.notes === "Data demo");
+  for(const t of demos) await deleteTrade(t.id);
+}
+bindEvents();
+init();
+</script>
+</body>
+</html>
