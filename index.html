@@ -218,7 +218,7 @@ details.card summary{cursor:pointer}
   <span class="pill" id="statusGti">Jalur A · …</span>
   <span class="pill b" id="statusApi">Data · …</span>
   <span class="pill b" id="utcClock">--:--:-- WIB</span>
-  <label style="margin:0;display:flex;gap:6px;align-items:center;font-size:.82rem">Auto-scan 60s <input type="checkbox" id="autoScan"></label>
+  <label style="margin:0;display:flex;gap:6px;align-items:center;font-size:.82rem"><span id="autoScanLabel">Auto-scan 60s</span> <input type="checkbox" id="autoScan"></label>
   </div>
 </header>
 <div id="tickerTapeWrap" aria-hidden="true"><div id="tickerTape"></div></div>
@@ -232,6 +232,7 @@ details.card summary{cursor:pointer}
     <span class="pill" id="scanMode">MANUAL</span>
     <span class="note">Scan terakhir (WIB): <b id="scanLast" style="color:#dbe7f2">—</b></span>
     <span class="note">Kandidat: <b id="scanCount" style="color:#4db6ac">0</b> pair</span>
+    <span class="note" id="scanFunnel"></span>
     <span class="note" id="cacheInfo"></span>
     <button id="btnClearCache">🧹 Bersihkan Cache</button>
   </div>
@@ -334,10 +335,12 @@ details.card summary{cursor:pointer}
   <div class="grid2" style="margin-top:12px;align-items:start">
     <div class="card">
       <div class="sec" style="margin-top:0">Pre-Filter Scanner</div>
-      <label>Min Volume 24h (USD)</label><input id="set-minvol" type="number" step="500000" style="width:100%">
-      <label>Max Spread (%)</label><input id="set-spread" type="number" step="0.01" style="width:100%">
+      <label>Min Volume 24h (USD) — 0 = tanpa filter</label><input id="set-minvol" type="number" step="500000" style="width:100%">
+      <label>Max Spread (%) — 0 = tanpa filter</label><input id="set-spread" type="number" step="0.01" style="width:100%">
       <label>Min Depth ±0.5% (USD)</label><input id="set-depth" type="number" step="5000" style="width:100%">
       <label>Min Umur Pair (hari) — informatif</label><input id="set-age" type="number" style="width:100%">
+      <label>Maks Kandidat Tier-3 (checklist penuh, 5–150)</label><input id="set-tier3" type="number" step="5" min="5" max="150" style="width:100%">
+      <label>Interval Auto-scan (detik, 15–3600)</label><input id="set-autoint" type="number" step="15" min="15" max="3600" style="width:100%">
       <div class="sec">Scoring &amp; Override</div>
       <label>Faktor Penalti ❌</label><input id="set-penalty" type="number" step="0.1" style="width:100%">
       <label>Threshold Strong (%)</label><input id="set-strong" type="number" style="width:100%">
@@ -417,7 +420,7 @@ function normPair(p){ return String(p||"").trim().toUpperCase().replace("/","_")
 const DEFAULT_SETTINGS = {
   min_quote_volume: 5000000, max_spread_pct: 0.20, min_depth_05pct: 20000, min_pair_age_days: 30,
   penalty_factor: 1.0, score_strong: 80, score_moderate: 60, score_weak: 40,
-  max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true, auto_exec_strong: true,
+  max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true, auto_exec_strong: true, tier3_limit: 50, autoscan_interval_sec: 60,
   weights: {"1a":2,"1b":2,"1c":2,"1d":2,"1e":1,"2":2,"3":3,"4":2,"5":1,"6":1,"7":1,"8":1,"9":1,"10":2,"11":1,"12":2,"13":1,"14":1}
 };
 const CHECKLIST_META = [
@@ -1102,8 +1105,10 @@ const EXCLUDE_PREFIX = ["UP","DOWN","BULL","BEAR","3L","3S","2L","2S"];
 const STABLE_BASES = new Set(["USDC","FDUSD","TUSD","DAI","USDE","USDD","BUSD","PYUSD","USD1","USDP","SUSD","USDT"]);
 function prefilter(tickers, settings){
   const st = {...DEFAULT_SETTINGS, ...settings};
+  const minVol = st.min_quote_volume > 0 ? st.min_quote_volume : 0;         // 0/kosong = tanpa filter volume
+  const maxSpread = st.max_spread_pct > 0 ? st.max_spread_pct : Infinity;  // 0/kosong = tanpa filter spread
   const out = tickers.filter(t => t.quote === "USDT" && !EXCLUDE_PREFIX.some(p => t.base.startsWith(p)) && !STABLE_BASES.has(t.base)
-    && t.last > 0 && t.quote_volume >= st.min_quote_volume && t.spread_pct <= st.max_spread_pct);
+    && t.last > 0 && t.quote_volume >= minVol && t.spread_pct <= maxSpread);
   out.sort((a,b) => b.quote_volume - a.quote_volume);
   return out;
 }
@@ -1128,19 +1133,26 @@ async function runScan(force = true, progress = null){
   report("Tier 0 · Mengambil seluruh ticker Spot Gate.io…");
   const tickers = await gateTickers(force);
   const pf = prefilter(tickers, st);
+  S.scanFunnel = { tickers: tickers.length, pf: pf.length, t1: 0, rows: 0 };
   report(`Pre-filter: ${tickers.length} pair → ${pf.length} pair lolos (vol ≥ ${fmtUsd(st.min_quote_volume)}, spread ≤ ${st.max_spread_pct}%)`);
   if(!pf.length) return [];
   const byPair = Object.fromEntries(pf.map(t => [t.pair, t]));
-  const tier1Limit = 60, tier3Limit = 20;
+  const tier3Limit = Math.max(5, Math.min(150, parseInt(st.tier3_limit || 50, 10) || 50));
+  const tier1Limit = Math.max(90, tier3Limit); // pool Tier-1 dilebihkan: sebagian gugur tanpa candle lengkap di Tier-2
   const t1Pairs = pf.slice(0, tier1Limit).map(t => t.pair);
   report(`Tier 1 · Cek 1d + 4h untuk ${t1Pairs.length} pair…`);
   const a1 = await mapPool(t1Pairs, 8, p => fetchAnalyses(p, ["1d","4h"], force));
-  const t1Pass = t1Pairs.filter(p => {
+  let t1Pass = t1Pairs.filter(p => {
     const ana = a1.get(p) || {};
     const s1d = tfSummary(ana["1d"], ana["1d"] ? ana["1d"].df : null);
     const s4h = tfSummary(ana["4h"], ana["4h"] ? ana["4h"].df : null);
     return s1d.bias !== "neutral" || s4h.bias !== "neutral";
   }).sort((a,b) => byPair[b].quote_volume - byPair[a].quote_volume);
+  if(t1Pass.length < tier3Limit){
+    const rest = t1Pairs.filter(pp => !t1Pass.includes(pp)).sort((a,b) => byPair[b].quote_volume - byPair[a].quote_volume);
+    t1Pass = t1Pass.concat(rest.slice(0, tier3Limit - t1Pass.length));
+  }
+  S.scanFunnel.t1 = t1Pass.length;
   report(`Tier 1 lolos: ${t1Pass.length} pair`);
   const t2Pairs = t1Pass.slice(0, tier1Limit);
   report(`Tier 2 · Cek 1h + 15m untuk ${t2Pairs.length} pair…`);
@@ -1185,6 +1197,7 @@ async function runScan(force = true, progress = null){
   await saveScanSnapshot(rows);
   const ae = await autoExecStrong(rows).catch(() => ({ made: 0 }));
   if(ae.made) report(`Skill Feedback · ${ae.made} setup Strong dieksekusi otomatis (OPEN · TP/SL tercatat)`);
+  S.scanFunnel.rows = rows.length;
   return rows;
 }
 
@@ -1362,6 +1375,8 @@ function renderScanner(){
   const rows = S.scanRows || [];
   $("scanLast").textContent = S.scanTs ? fmtTsWib(S.scanTs, true) : "—";
   $("scanCount").textContent = rows.length;
+  const fn = S.scanFunnel;
+  $("scanFunnel").textContent = fn ? `Funnel: ${fn.tickers.toLocaleString("id-ID")} ticker → ${fn.pf} lolos prefilter → ${fn.t1} Tier-1 → ${fn.rows} diperingkat` : "";
   const counts = {
     Strong: rows.filter(r => r.category === "Strong" && !r.no_trade).length,
     Moderate: rows.filter(r => r.category === "Moderate" && !r.no_trade).length,
@@ -1376,7 +1391,8 @@ function renderScanner(){
   if(f === "rejected") shown = rows.filter(r => r.no_trade);
   else if(f !== "all") shown = rows.filter(r => r.category === f && !r.no_trade);
   if(!rows.length){
-    $("scanTableWrap").innerHTML = `<div class="note">Belum ada hasil scan. Tekan <b>Scan Sekarang</b> atau aktifkan Auto-scan di header.</div>`;
+    const kosong = fn && fn.pf === 0;
+    $("scanTableWrap").innerHTML = `<div class="note">${kosong ? "<b>Tidak ada pair lolos prefilter.</b> Cek Pengaturan: Min Volume &amp; Max Spread (isi <b>0 = tanpa filter</b>). " : ""}Tekan <b>Scan Sekarang</b> atau aktifkan Auto-scan di header.</div>`;
     return;
   }
   const trs = shown.map((r,i) => {
@@ -1772,7 +1788,7 @@ function renderSkillCharts(rep){
 function renderSettingsForm(){
   const s = S.settings;
   $("set-minvol").value = s.min_quote_volume; $("set-spread").value = s.max_spread_pct;
-  $("set-depth").value = s.min_depth_05pct; $("set-age").value = s.min_pair_age_days;
+  $("set-depth").value = s.min_depth_05pct; $("set-age").value = s.min_pair_age_days; $("set-tier3").value = s.tier3_limit ?? 50; $("set-autoint").value = s.autoscan_interval_sec ?? 60;
   $("set-penalty").value = s.penalty_factor; $("set-strong").value = s.score_strong;
   $("set-mod").value = s.score_moderate; $("set-weak").value = s.score_weak;
   $("set-maxsl").value = s.max_sl_atr; $("set-minrr").value = s.min_rr;
@@ -1797,6 +1813,8 @@ async function collectAndSaveSettings(){
     max_spread_pct: num("set-spread", DEFAULT_SETTINGS.max_spread_pct),
     min_depth_05pct: num("set-depth", DEFAULT_SETTINGS.min_depth_05pct),
     min_pair_age_days: num("set-age", DEFAULT_SETTINGS.min_pair_age_days),
+    tier3_limit: Math.round(num("set-tier3", DEFAULT_SETTINGS.tier3_limit || 50)),
+    autoscan_interval_sec: Math.max(15, Math.min(3600, Math.round(num("set-autoint", DEFAULT_SETTINGS.autoscan_interval_sec || 60)))),
     penalty_factor: num("set-penalty", DEFAULT_SETTINGS.penalty_factor),
     score_strong: num("set-strong", DEFAULT_SETTINGS.score_strong),
     score_moderate: num("set-mod", DEFAULT_SETTINGS.score_moderate),
@@ -1822,6 +1840,8 @@ async function collectAndSaveSettings(){
   await persistSettings();
   $("setMsg").textContent = "Tersimpan " + fmtWibTime(Date.now()) + " WIB (" + S.apiMode + ")."
     + (storageMode === "local" ? " Berlaku mulai sekarang." : "");
+  updateAutoLabel();
+  if($("autoScan").checked) setAuto(true, false);
 }
 
 function exportBackup(){
@@ -1859,17 +1879,24 @@ async function importBackupFile(file){
   }
 }
 /* ---------------- Auto-scan ---------------- */
+function autoSec(){ const v = parseInt((S.settings || {}).autoscan_interval_sec || 60, 10); return isNaN(v) ? 60 : Math.max(15, Math.min(3600, v)); }
+function fmtInterval(sec){ sec = Math.round(sec); if(sec < 120) return sec + "s"; const m = Math.floor(sec / 60), x = sec % 60; return x ? m + "m" + x + "s" : m + "m"; }
+function updateAutoLabel(){
+  const el = $("autoScanLabel"); if(el) el.textContent = "Auto-scan " + fmtInterval(autoSec());
+  const pill = $("scanMode"); if(pill && $("autoScan").checked) pill.textContent = "AUTO " + fmtInterval(autoSec());
+}
 let autoTimer = null;
 function setAuto(on, runImmediate = true){
   $("autoScan").checked = on;
+  updateAutoLabel();
   LS.set("autoscan", on);
   const pill = $("scanMode");
-  pill.textContent = on ? "AUTO 60s" : "MANUAL";
+  pill.textContent = on ? "AUTO " + fmtInterval(autoSec()) : "MANUAL";
   pill.className = "pill " + (on ? "g" : "");
   if(autoTimer){ clearInterval(autoTimer); autoTimer = null; }
   if(on){
     if(runImmediate && !S.scanRows.length) doScan(false);
-    autoTimer = setInterval(() => doScan(false), 60000);
+    autoTimer = setInterval(() => doScan(false), autoSec() * 1000);
   }
   const u = new URL(location.href);
   if(on) u.searchParams.set("autoscan", "1"); else u.searchParams.delete("autoscan");
@@ -1884,6 +1911,7 @@ async function init(){
   setTimeout(() => checkAutoTrades().catch(() => {}), 5000);
   setInterval(() => { checkAutoTrades().catch(() => {}); }, 60000);
   await loadState();
+  updateAutoLabel();
   renderSettingsForm();
   renderScanner();
   renderSkill();
@@ -1979,5 +2007,5 @@ window.addEventListener("resize", () => {
 bindEvents();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72a27a57ecda396',t:'MTc5ODcyOTIzNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72a27a57ecda396',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72a54464d6eda32',t:'MTc5ODczMTA2NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72a54464d6eda32',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
