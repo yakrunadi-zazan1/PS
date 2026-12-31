@@ -168,6 +168,7 @@ a:hover{text-decoration:underline}
 #scanProgress{background:#0a111c; border:1px solid #1f3249; border-radius:12px; padding:11px 15px; font-size:.8rem; color:#9fb3c8; max-height:190px; overflow:auto; font-family:ui-monospace, Menlo, monospace}
 #scanProgress div{margin:2px 0}
 #chart{
+  min-height:280px;
   background:#0a111c; border:1px solid var(--line); border-radius:16px; padding:6px;
   box-shadow:0 14px 36px rgba(0,0,0,.4), inset 0 1px 0 rgba(148,184,255,.05); overflow:hidden;
 }
@@ -1253,6 +1254,9 @@ function showPage(name){
   if($("autoScan").checked) u.searchParams.set("autoscan", "1"); else u.searchParams.delete("autoscan");
   history.replaceState(null, "", u.toString());
   window.scrollTo({top: 0});
+  if(name === "pair" && currentRes && !currentRes.error){
+    requestAnimationFrame(() => drawChart());
+  }
 }
 function gotoPair(pair){
   currentPair = normPair(pair);
@@ -1471,7 +1475,8 @@ function drawChart(){
   const a = currentRes && currentRes.analyses ? currentRes.analyses[chartTf] : null;
   if(!a){ el.innerHTML = `<div class="card note">Data timeframe ${chartTf} tidak tersedia untuk pair ini.</div>`; return; }
   const rec = chartTf === "15m" ? currentRes.recommendation : null;
-  if(window.Plotly){ try{ buildPlotlyChart(a, rec); return; }catch(e){ /* lanjut fallback */ } }
+  if(window.Plotly){ el.style.minHeight = "912px"; try{ buildPlotlyChart(a, rec); return; }catch(e){ /* lanjut fallback */ } }
+  el.style.minHeight = "";
   drawCanvasChart(a, rec);
 }
 function buildPlotlyChart(a, rec){
@@ -1565,7 +1570,7 @@ function buildPlotlyChart(a, rec){
     yaxis4: { domain: [.130, .257], gridcolor: GRID, zeroline: false },
     yaxis5: { domain: [0, .108], gridcolor: GRID, zeroline: false },
   };
-  Plotly.react("chart", traces, layout, { displaylogo: false, responsive: true, displayModeBar: false });
+  Plotly.react("chart", traces, layout, { displaylogo: false, responsive: false, displayModeBar: false });
 }
 function drawCanvasChart(a, rec){
   const el = $("chart");
@@ -1647,23 +1652,23 @@ function renderSkillCharts(rep){
     const cats = [["Strong","Strong (≥80%)","#26A69A"],["Moderate","Moderate (60–79%)","#FFCA28"],["Weak","Weak (40–59%)","#EF5350"]];
     Plotly.react("chCat", [{ type: "bar", x: cats.map(c => c[1]), y: cats.map(c => rep.by_cat[c[0]][0] || 0),
       text: cats.map(c => { const [v,n] = rep.by_cat[c[0]]; return n ? v.toFixed(0) + "%" : "—"; }), marker: { color: cats.map(c => c[2]) } }],
-      {...skillChartBase("Win-rate per Kategori Setup"), height: 300, yaxis: { range: [0,100] }}, { displaylogo: false, responsive: true, displayModeBar: false });
+      {...skillChartBase("Win-rate per Kategori Setup"), height: 300, yaxis: { range: [0,100] }}, { displaylogo: false, responsive: false, displayModeBar: false });
     const alK = [4,3,2,1], alL = ["4 TF searah","3 TF searah","2 TF searah","≤1 TF"];
     Plotly.react("chAlign", [{ type: "bar", x: alL, y: alK.map(k => rep.by_alignment[k][0] || 0),
       text: alK.map(k => { const [v,n] = rep.by_alignment[k]; return n ? v.toFixed(0) + "%" : "—"; }),
       marker: { color: ["#26A69A","#FFCA28","#FF9800","#EF5350"] } }],
-      {...skillChartBase("Win-rate per Multi-TF Alignment"), height: 300, yaxis: { range: [0,100] }}, { displaylogo: false, responsive: true, displayModeBar: false });
+      {...skillChartBase("Win-rate per Multi-TF Alignment"), height: 300, yaxis: { range: [0,100] }}, { displaylogo: false, responsive: false, displayModeBar: false });
     const closed = S.trades.filter(t => ["WIN","LOSS","BE"].includes(t.result)).slice().sort((a,b) => String(a.ts).localeCompare(String(b.ts)));
     let cum = 0; const xs = [], ys = [];
     for(const t of closed){ cum += (t.realized_rr || 0); xs.push(t.ts); ys.push(Math.round(cum*100)/100); }
     if(xs.length) Plotly.react("chCum", [{ type: "scatter", mode: "lines", x: xs, y: ys, line: { color: "#26A69A", width: 2 } }],
       {...skillChartBase("Akumulasi R:R Realisasi"), height: 280, shapes: [{ type: "line", x0: 0, x1: 1, xref: "paper", y0: 0, y1: 0, yref: "y", line: { color: "#78909C", dash: "dash" } }]},
-      { displaylogo: false, responsive: true, displayModeBar: false });
+      { displaylogo: false, responsive: false, displayModeBar: false });
     else note("chCum");
     const fails = Object.entries(rep.fail_loss_counter).sort((a,b) => a[1]-b[1]);
     if(fails.length) Plotly.react("chFail", [{ type: "bar", orientation: "h", x: fails.map(f => f[1]),
       y: fails.map(f => META_NAME[f[0]] || f[0]), marker: { color: "#EF5350" } }],
-      {...skillChartBase("Item Checklist ❌ Tersering saat Loss"), height: 280, margin: { l: 215, r: 18, t: 42, b: 30 }, yaxis: { automargin: true }}, { displaylogo: false, responsive: true, displayModeBar: false });
+      {...skillChartBase("Item Checklist ❌ Tersering saat Loss"), height: 280, margin: { l: 215, r: 18, t: 42, b: 30 }, yaxis: { automargin: true }}, { displaylogo: false, responsive: false, displayModeBar: false });
     else note("chFail");
   }catch(e){ /* chart gagal — tabel tetap tampil */ }
 }
@@ -1860,8 +1865,16 @@ async function clearDemoTrades(){
   const demos = S.trades.filter(t => t.notes === "Data demo");
   for(const t of demos) await deleteTrade(t.id);
 }
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if(!$("page-pair").hidden && currentRes && !currentRes.error) drawChart();
+    if(!$("page-skill").hidden) renderSkillCharts(skillReport(S.trades));
+  }, 250);
+});
 bindEvents();
 init();
 </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a729fd5a1db5cece',t:'MTc5ODcyNzUwNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a729fd5a1db5cece',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
