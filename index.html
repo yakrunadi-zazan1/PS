@@ -283,6 +283,16 @@ details.card summary{cursor:pointer}
     <div>
       <div class="sec">Panel Rekomendasi</div>
       <div class="recbox" id="recText">Klik “Analisa Sekarang” untuk menjalankan checklist 14 kategori multi-TF.</div>
+      <div class="sec">🧮 Kalkulator Posisi <span class="note" id="calcMktNote"></span></div>
+      <div class="card" id="calcCard">
+        <div class="row" style="align-items:flex-end">
+          <div><label>Margin (USDT)<div class="note">modal per posisi · default $15</div></label><input id="calcMargin" type="number" min="0" step="any" value="15" style="width:120px"></div>
+          <div style="flex:1;min-width:150px"><label>Leverage <b id="calcLevVal" style="color:#4db6ac">10×</b></label><input id="calcLev" type="range" min="1" max="125" step="1" value="10" style="width:100%"></div>
+          <div><label>Nilai ×</label><input id="calcLevNum" type="number" min="1" max="125" step="1" value="10" style="width:76px"></div>
+        </div>
+        <div id="calcOut" style="margin-top:10px"><span class="note">Jalankan analisa dulu — kalkulator mengikuti entry/SL/TP dari Panel Rekomendasi terakhir.</span></div>
+        <div class="note" style="margin-top:8px">Estimasi <b>isolated margin</b> dari harga entry rekomendasi; belum termasuk funding. Fee taker &amp; maintenance rate diambil dari kontrak Gate pair ini (mode Futures); mode Spot memakai leverage 1×.</div>
+      </div>
       <div class="sec">Jalur A · GTI Feature (Konfirmasi Silang)</div>
       <div class="card" id="gtiPanel"><span class="note">GTI dimuat saat analisa berjalan (via Worker proxy bila tersedia).</span></div>
       <div class="sec">Panel Skill (Ringkas)</div>
@@ -467,6 +477,7 @@ details.card summary{cursor:pointer}
     <table>
       <tr><td style="width:180px"><b>Preset</b></td><td>Di Pengaturan: <b>Seimbang</b> (default plan), <b>Selektif</b> (vol ≥ $10jt, spread ≤ 0,1%, R:R ≥ 2,0 — sinyal langka berkualitas), <b>Agresif</b> (banyak sinyal untuk belajar). Klik preset → langsung tersimpan; bobot checklist tidak diubah preset.</td></tr>
       <tr><td><b>0 = tanpa filter</b></td><td>Min Volume / Max Spread diisi 0 berarti tanpa filter. Hati-hati: Max Spread 0,01% menyaring hampir semua pair (tersisa ±2) — itu penyebab klasik “scan cuma 2 token”.</td></tr>
+      <tr><td><b>Kalkulator Posisi</b></td><td>Di bawah Panel Rekomendasi (Analisa Pair): atur <b>Margin USDT</b> (default $15) dan <b>leverage</b> (default 10×, hanya Futures) — notional, jumlah koin/kontrak, risiko @SL, profit @TP, estimasi fee taker kontrak Gate, dan harga likuidasi mengikuti entry/SL/TP rekomendasi terakhir. Peringatan merah muncul bila SL berada di luar harga likuidasi.</td></tr>
       <tr><td><b>Pasar Spot / Futures</b></td><td>Pemilih pasar di toolbar Scanner: <b>Spot</b> atau <b>Futures USDT-M</b>. Berlaku untuk scanner dan Analisa Pair sekaligus; depth Futures dikalikan quanto_multiplier. Ganti pasar = scan ulang otomatis.</td></tr>
       <tr><td><b>Auto-Strong</b></td><td>Bila toggle aktif, setiap setup 🟢 Strong hasil scan otomatis tercatat OPEN di Skill Feedback dengan Entry/SL/TP engine, lalu selesai otomatis saat kena TP/SL (maks 48 jam). Anti-dobel per pair+arah, cooldown 4 jam.</td></tr>
       <tr><td><b>Interval Auto-scan</b></td><td>15–3600 detik di Pengaturan (300 = 5 menit). Default OFF demi hemat kuota API; nyalakan bila perlu pantauan berkala.</td></tr>
@@ -518,7 +529,7 @@ function normPair(p){ return String(p||"").trim().toUpperCase().replace("/","_")
 const DEFAULT_SETTINGS = {
   min_quote_volume: 5000000, max_spread_pct: 0.20, min_depth_05pct: 20000, min_pair_age_days: 30,
   penalty_factor: 1.0, score_strong: 80, score_moderate: 60, score_weak: 40,
-  max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true, auto_exec_strong: true, tier3_limit: 50, autoscan_interval_sec: 60, market: "spot",
+  max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true, auto_exec_strong: true, tier3_limit: 50, autoscan_interval_sec: 60, market: "spot", calc_margin: 15, calc_lev: 10,
   weights: {"1a":2,"1b":2,"1c":2,"1d":2,"1e":1,"2":2,"3":3,"4":2,"5":1,"6":1,"7":1,"8":1,"9":1,"10":2,"11":1,"12":2,"13":1,"14":1}
 };
 const CHECKLIST_META = [
@@ -554,15 +565,25 @@ async function fetchJson(url, opts = {}, retries = 2){
 /* ---------------- Jalur B: Gate Spot REST ---------------- */
 const SPOT = "https://api.gateio.ws/api/v4";
 function curMarket(){ return (S.settings && S.settings.market === "futures") ? "futures" : "spot"; }
-async function futuresMultipliers(){
-  const key = "futures:mults";
+async function futuresContracts(){
+  const key = "futures:contracts";
   const c = cacheGet(key, TTL.pairs); if(c) return c;
   try{
     const raw = await fetchJson(SPOT + "/futures/usdt/contracts");
-    const m = {}; for(const x of raw){ if(x && x.name) m[x.name] = parseFloat(x.quanto_multiplier || 0) || 0; }
+    const m = {};
+    for(const x of raw){ if(x && x.name) m[x.name] = {
+      quanto: parseFloat(x.quanto_multiplier || 0) || 0,
+      mmr: parseFloat(x.maintenance_rate || 0) || 0,
+      taker: parseFloat(x.taker_fee_rate || 0) || 0,
+      levMax: parseFloat(x.leverage_max || 0) || 0 }; }
     if(Object.keys(m).length){ cacheSet(key, m); return m; }
   }catch(e){}
   return {};
+}
+async function futuresMultipliers(){
+  const all = await futuresContracts(), m = {};
+  for(const k in all) m[k] = all[k].quanto;
+  return m;
 }
 function syncMarketUI(){ const sel = $("marketSel"); if(sel) sel.value = curMarket(); }
 async function gateTickers(force = false){
@@ -1590,6 +1611,62 @@ function recommendationText(res){
   lines.push(`└─ GTI (Jalur A): ${res.gti_note}`);
   return lines.join("\n");
 }
+let calcRec = null;
+function fmtUSD(v){ if(!isNum(v)) return "—"; return (v < 0 ? "−" : "") + "$" + Math.abs(v).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function calcInputsVal(){
+  const mEl = $("calcMargin"), lEl = $("calcLevNum");
+  let margin = mEl ? parseFloat(mEl.value) : NaN; if(!isNum(margin) || margin <= 0) margin = S.settings.calc_margin || 15;
+  let lev = lEl ? parseFloat(lEl.value) : NaN; if(!isNum(lev) || lev < 1) lev = S.settings.calc_lev || 10;
+  return { margin, lev: Math.round(lev) };
+}
+async function updateCalculator(){
+  const out = $("calcOut"); if(!out) return;
+  const fut = curMarket() === "futures";
+  const note = $("calcMktNote"); if(note) note.textContent = fut ? "· Futures USDT-M" : "· Spot (leverage 1×)";
+  let { margin, lev } = calcInputsVal();
+  let ci = null;
+  if(fut && calcRec && calcRec.pair){ const all = await futuresContracts(); ci = all[calcRec.pair] || null; }
+  if(fut && ci && ci.levMax > 0 && lev > ci.levMax) lev = ci.levMax;
+  if(!fut) lev = 1;
+  const lEl = $("calcLev"), nEl = $("calcLevNum"), vEl = $("calcLevVal");
+  if(lEl){ lEl.disabled = !fut; if(fut && ci && ci.levMax > 0) lEl.max = ci.levMax; lEl.value = lev; }
+  if(nEl){ nEl.disabled = !fut; nEl.max = (fut && ci && ci.levMax > 0) ? ci.levMax : 125; if(fut && document.activeElement !== nEl) nEl.value = lev; }
+  if(vEl) vEl.textContent = lev + "×";
+  S.settings.calc_margin = margin; if(fut) S.settings.calc_lev = lev; // mode Spot tidak menimpa leverage futures tersimpan
+  if(!calcRec || !isNum(calcRec.entry) || !isNum(calcRec.sl) || !isNum(calcRec.tp)){
+    out.innerHTML = `<span class="note">Kalkulator menunggu rekomendasi dgn entry/SL/TP valid.${calcRec ? " Rekomendasi terakhir: " + esc(calcRec.status || "—") + " (SL/TP belum tersedia)." : ""}</span>`;
+    return;
+  }
+  const E = Number(calcRec.entry), SL = Number(calcRec.sl), TP = Number(calcRec.tp), lng = calcRec.dir === "LONG";
+  const notional = margin * lev, qty = notional / E;
+  const taker = fut ? ((ci && ci.taker) || 0.00075) : 0.002;
+  const fee = notional * taker * 2;
+  const riskPct = Math.abs(E - SL) / E * 100, tpPct = Math.abs(TP - E) / E * 100;
+  const loss = notional * Math.abs(E - SL) / E, profit = notional * Math.abs(TP - E) / E;
+  let liq = null, liqDist = null, warnLiq = "";
+  if(fut && lev > 1){
+    const mmr = (ci && ci.mmr) || 0.003;
+    liq = lng ? E * (1 - 1 / lev) / (1 - mmr) : E * (1 + 1 / lev) / (1 + mmr);
+    liqDist = Math.abs(liq - E) / E * 100;
+    if((lng && SL <= liq) || (!lng && SL >= liq)) warnLiq = `<div class="insight err" style="margin-top:8px">⚠️ <b>SL berada di luar harga likuidasi!</b> Posisi akan terlikuidasi sebelum SL tercapai — turunkan leverage atau perbesar margin.</div>`;
+  }
+  const contracts = fut && ci && ci.quanto > 0 ? qty / ci.quanto : null;
+  const rows = [
+    ["Arah / Entry", `${esc(calcRec.pair.replace("_", "/"))} · ${esc(calcRec.dir || "—")} @ ${fmtG(E)}`],
+    ["Notional posisi", `${fmtUSD(notional)} <span class="note">(margin ${fmtUSD(margin)} × ${lev}×)</span>`],
+    ["Jumlah koin", qty.toLocaleString("en-US", {maximumFractionDigits: 6})],
+  ];
+  if(contracts !== null) rows.push(["Jumlah kontrak", contracts.toLocaleString("en-US", {maximumFractionDigits: 2})]);
+  rows.push(
+    ["Risiko @ SL", `<span class="down">−${fmtUSD(loss)}</span> <span class="note">(−${(loss/margin*100).toFixed(1)}% dari margin · jarak harga ${riskPct.toFixed(2)}%)</span>`],
+    ["Profit @ TP", `<span class="up">+${fmtUSD(profit)}</span> <span class="note">(+${(profit/margin*100).toFixed(1)}% dari margin · jarak harga ${tpPct.toFixed(2)}%)</span>`],
+    ["Estimasi fee taker", `${fmtUSD(fee)} <span class="note">(${(taker*100).toFixed(3)}% ×2 dari notional)</span>`],
+    ["Bersih @ TP (setelah fee)", `<span class="up">+${fmtUSD(profit - fee)}</span>`],
+    ["Bersih @ SL (setelah fee)", `<span class="down">−${fmtUSD(loss + fee)}</span>`],
+  );
+  if(fut && liq !== null) rows.push(["Harga likuidasi (est.)", `${fmtG(liq)} <span class="note">(jarak ${liqDist.toFixed(1)}% dari entry)</span>`]);
+  out.innerHTML = `<table><tbody>${rows.map(([k, v]) => `<tr><td class="note" style="white-space:nowrap">${k}</td><td>${v}</td></tr>`).join("")}</tbody></table>${warnLiq}`;
+}
 let currentTicker = null;
 function renderPair(){
   const res = currentRes;
@@ -1626,6 +1703,11 @@ function renderPair(){
     ? `<div class="sec">Hard Override Rules</div>` + res.overrides.map(o => `<div class="insight err">🛑 <b>${esc(o.effect)}</b> — ${esc(o.rule)}</div>`).join("")
     : "";
   $("recText").textContent = recommendationText(res);
+  { const _r = res.recommendation || {};
+    calcRec = { pair: res.pair, dir: res.direction,
+      entry: (_r.entry_low != null && _r.entry_high != null) ? (Number(_r.entry_low) + Number(_r.entry_high)) / 2 : (isNum(_r.entry) ? _r.entry : res.price),
+      sl: _r.sl, tp: _r.tp, status: _r.status };
+    updateCalculator(); }
   // GTI panel
   const gti = res._gti;
   if(gti && gti.timeframes){
@@ -1962,6 +2044,8 @@ async function collectAndSaveSettings(){
     tier3_limit: Math.round(num("set-tier3", DEFAULT_SETTINGS.tier3_limit || 50)),
     autoscan_interval_sec: Math.max(15, Math.min(3600, Math.round(num("set-autoint", DEFAULT_SETTINGS.autoscan_interval_sec || 60)))),
     market: S.settings.market === "futures" ? "futures" : "spot",
+    calc_margin: (S.settings.calc_margin > 0 ? S.settings.calc_margin : 15),
+    calc_lev: (S.settings.calc_lev > 0 ? S.settings.calc_lev : 10),
     penalty_factor: num("set-penalty", DEFAULT_SETTINGS.penalty_factor),
     score_strong: num("set-strong", DEFAULT_SETTINGS.score_strong),
     score_moderate: num("set-mod", DEFAULT_SETTINGS.score_moderate),
@@ -2062,6 +2146,11 @@ async function init(){
   renderSettingsForm();
   markPreset();
   syncMarketUI();
+  { const cm = $("calcMargin"), cl = $("calcLev"), cn = $("calcLevNum");
+    if(cm) cm.value = S.settings.calc_margin || 15;
+    if(cl) cl.value = S.settings.calc_lev || 10;
+    if(cn) cn.value = S.settings.calc_lev || 10;
+    updateCalculator(); }
   renderScanner();
   renderSkill();
   cacheInfo();
@@ -2087,9 +2176,16 @@ function bindEvents(){
     S.settings.market = e.target.value;
     lsMirror(); await persistSettings();
     syncMarketUI();
+    updateCalculator();
     loadPairList().catch(() => {});
     doScan(true);
   });
+  { const cm = $("calcMargin"), cl = $("calcLev"), cn = $("calcLevNum");
+    const persistCalc = () => { const v = calcInputsVal(); S.settings.calc_margin = v.margin; S.settings.calc_lev = v.lev; persistSettings(); };
+    if(cm){ cm.addEventListener("input", () => updateCalculator()); cm.addEventListener("change", persistCalc); }
+    if(cl){ cl.addEventListener("input", () => { if(cn) cn.value = cl.value; updateCalculator(); }); cl.addEventListener("change", persistCalc); }
+    if(cn){ cn.addEventListener("input", () => { if(cl) cl.value = cn.value; updateCalculator(); }); cn.addEventListener("change", persistCalc); }
+  }
   $("scanFilter").addEventListener("change", renderScanner);
   $("btnAnalyze").addEventListener("click", () => analyzeCurrent(true));
   $("pairInput").addEventListener("keydown", e => { if(e.key === "Enter") analyzeCurrent(true); });
@@ -2164,5 +2260,5 @@ window.addEventListener("resize", () => {
 bindEvents();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72b0d77fccaceca',t:'MTc5ODczODY1MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72b0d77fccaceca',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72b5439dc1ee783',t:'MTc5ODc0MTU0OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72b5439dc1ee783',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
