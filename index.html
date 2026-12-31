@@ -106,6 +106,8 @@ h3{font-size:1rem}
   nav::-webkit-scrollbar{display:none}
   .navbtn{flex:0 0 auto; padding:7px 11px; font-size:.8rem; min-height:38px}
   .tfbtn{min-height:38px; padding:7px 12px}
+  .indchk{display:inline-flex;align-items:center;gap:5px;background:#101c2c;border:1px solid #1f2d3b;border-radius:999px;padding:6px 11px;font-size:.8rem;color:#a5bcd6;cursor:pointer;min-height:34px}
+  .indchk input{accent-color:#26a69a;width:15px;height:15px}
   .pill{font-size:.66rem; padding:3px 8px}
   header .hpills{display:flex; flex-wrap:nowrap; overflow-x:auto; gap:6px; width:100%; align-items:center; scrollbar-width:none}
   .hpills::-webkit-scrollbar{display:none}
@@ -270,7 +272,15 @@ details.card summary{cursor:pointer}
   <div class="pillrow" id="chartModeBtns" style="margin-top:6px">
     <button class="tfbtn on" data-mode="pan" title="Geser satu jari untuk menggeser chart">✋ Geser chart</button>
     <button class="tfbtn" data-mode="zoom" title="Tandai area dengan geseran untuk memperbesar area itu">🔍 Zoom kotak</button>
-    <span class="note" style="margin:0">Mode <b>Geser</b>: satu jari menggeser chart · cubit dua jari = zoom</span>
+    <span class="note" style="margin:0">Mode <b>Geser</b>: satu jari menggeser chart · cubit dua jari / scroll = zoom</span>
+  </div>
+  <div class="pillrow" id="chartIndRow" style="margin-top:6px"></div>
+  <div class="pillrow" style="margin-top:6px">
+    <button class="tfbtn" id="czIn" title="Perbesar candle (tampilkan bar lebih sedikit)">🔍＋ Perbesar</button>
+    <button class="tfbtn" id="czOut" title="Perkecil candle (tampilkan bar lebih banyak)">🔍－ Perkecil</button>
+    <button class="tfbtn" id="czReset" title="Kembalikan ke 110 bar terakhir">⟲ Reset</button>
+    <button class="tfbtn" id="czBig" title="Perbesar tinggi chart">⤢ Chart Besar</button>
+    <span class="note" id="chartBarsNote" style="margin:0"></span>
   </div>
   <div id="chart" style="margin-top:8px"></div>
   <div class="grid2" style="margin-top:14px">
@@ -477,6 +487,7 @@ details.card summary{cursor:pointer}
     <table>
       <tr><td style="width:180px"><b>Preset</b></td><td>Di Pengaturan: <b>Seimbang</b> (default plan), <b>Selektif</b> (vol ≥ $10jt, spread ≤ 0,1%, R:R ≥ 2,0 — sinyal langka berkualitas), <b>Agresif</b> (banyak sinyal untuk belajar). Klik preset → langsung tersimpan; bobot checklist tidak diubah preset.</td></tr>
       <tr><td><b>0 = tanpa filter</b></td><td>Min Volume / Max Spread diisi 0 berarti tanpa filter. Hati-hati: Max Spread 0,01% menyaring hampir semua pair (tersisa ±2) — itu penyebab klasik “scan cuma 2 token”.</td></tr>
+      <tr><td><b>Indikator &amp; Zoom Chart</b></td><td>Checkbox <b>Indikator</b> di atas chart Analisa Pair memilih overlay yang tampil (EMA, VWAP ±σ, FVG, S/R, BOS/CHoCH, Entry/SL/TP, Volume, RSI, MACD, ATR) — panel yang dimatikan menyusut agar chart harga lebih lapang; pilihan tersimpan. Tombol <b>Perbesar/Perkecil</b> mengubah jumlah bar yang tampil (candle makin lebar/sempit), <b>Reset</b> kembali ke 110 bar, <b>Chart Besar</b> menambah tinggi chart; scroll mouse / cubit dua jari juga bisa zoom bebas.</td></tr>
       <tr><td><b>Kalkulator Posisi</b></td><td>Di bawah Panel Rekomendasi (Analisa Pair): atur <b>Margin USDT</b> (default $15) dan <b>leverage</b> (default 10×, hanya Futures) — notional, jumlah koin/kontrak, risiko @SL, profit @TP, estimasi fee taker kontrak Gate, dan harga likuidasi mengikuti entry/SL/TP rekomendasi terakhir. Peringatan merah muncul bila SL berada di luar harga likuidasi.</td></tr>
       <tr><td><b>Pasar Spot / Futures</b></td><td>Pemilih pasar di toolbar Scanner: <b>Spot</b> atau <b>Futures USDT-M</b>. Berlaku untuk scanner dan Analisa Pair sekaligus; depth Futures dikalikan quanto_multiplier. Ganti pasar = scan ulang otomatis.</td></tr>
       <tr><td><b>Auto-Strong</b></td><td>Bila toggle aktif, setiap setup 🟢 Strong hasil scan otomatis tercatat OPEN di Skill Feedback dengan Entry/SL/TP engine, lalu selesai otomatis saat kena TP/SL (maks 48 jam). Anti-dobel per pair+arah, cooldown 4 jam.</td></tr>
@@ -529,7 +540,7 @@ function normPair(p){ return String(p||"").trim().toUpperCase().replace("/","_")
 const DEFAULT_SETTINGS = {
   min_quote_volume: 5000000, max_spread_pct: 0.20, min_depth_05pct: 20000, min_pair_age_days: 30,
   penalty_factor: 1.0, score_strong: 80, score_moderate: 60, score_weak: 40,
-  max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true, auto_exec_strong: true, tier3_limit: 50, autoscan_interval_sec: 60, market: "spot", calc_margin: 15, calc_lev: 10,
+  max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true, auto_exec_strong: true, tier3_limit: 50, autoscan_interval_sec: 60, market: "spot", calc_margin: 15, calc_lev: 10, chart_ind: { ema: true, vwap: true, fvg: true, sr: true, bos: true, levels: true, vol: true, rsi: true, macd: false, atr: false },
   weights: {"1a":2,"1b":2,"1c":2,"1d":2,"1e":1,"2":2,"3":3,"4":2,"5":1,"6":1,"7":1,"8":1,"9":1,"10":2,"11":1,"12":2,"13":1,"14":1}
 };
 const CHECKLIST_META = [
@@ -1157,6 +1168,16 @@ const S = {
 };
 let scanFull = {};   // cache analisa penuh hasil scan (memory saja)
 let currentRes = null, currentPair = "BTC_USDT", chartTf = "15m", chartDragMode = "pan", pairTickers = [];
+let chartBars = 110, chartBig = false, chartIndState = null;
+const CHART_IND_META = [["ema", "EMA"], ["vwap", "VWAP ±σ"], ["fvg", "FVG"], ["sr", "S/R"], ["bos", "BOS/CHoCH"], ["levels", "Entry/SL/TP"], ["vol", "Volume"], ["rsi", "RSI"], ["macd", "MACD"], ["atr", "ATR"]];
+const CHART_IND_DEFAULTS = { ema: true, vwap: true, fvg: true, sr: true, bos: true, levels: true, vol: true, rsi: true, macd: false, atr: false };
+function chartIndicators(){ return { ...CHART_IND_DEFAULTS, ...((S.settings && S.settings.chart_ind) || {}), ...(chartIndState || {}) }; }
+function renderChartIndicators(){
+  const row = $("chartIndRow"); if(!row) return;
+  const ind = chartIndicators();
+  row.innerHTML = `<span class="note" style="margin:0;align-self:center">Indikator:</span>` + CHART_IND_META.map(([id, label]) =>
+    `<label class="indchk"><input type="checkbox" data-ind="${id}" ${ind[id] ? "checked" : ""}> ${label}</label>`).join("");
+}
 
 const LS = {
   get(k, fb){ try{ const v = localStorage.getItem("sdss_" + k); return v === null ? fb : JSON.parse(v); }catch(e){ return fb; } },
@@ -1791,13 +1812,16 @@ function drawChart(){
   if(!a){ el.innerHTML = `<div class="card note">Data timeframe ${chartTf} tidak tersedia untuk pair ini.</div>`; return; }
   const rec = chartTf === "15m" ? currentRes.recommendation : null;
   const cwNow = el.clientWidth || 1100;
-  const chartH = cwNow < 560 ? 620 : cwNow < 900 ? 760 : 900;
+  const chartH0 = cwNow < 560 ? 620 : cwNow < 900 ? 760 : 900;
+  const chartH = chartBig ? Math.round(chartH0 * 1.4) : chartH0;
+  const nb = $("chartBarsNote"); if(nb) nb.textContent = `Jendela: ${Math.min(chartBars, a.df.close.length)} bar terakhir · scroll/cubit = zoom bebas`;
   if(window.Plotly){ el.style.minHeight = (chartH + 12) + "px"; try{ buildPlotlyChart(a, rec, chartH); return; }catch(e){ /* lanjut fallback */ } }
   el.style.minHeight = "";
   drawCanvasChart(a, rec);
 }
 function buildPlotlyChart(a, rec, chartH){
-  const df = a.df, n = df.close.length, start = Math.max(0, n - 110), len = n - start;
+  const df = a.df, n = df.close.length, start = Math.max(0, n - Math.min(chartBars, n)), len = n - start;
+  const ind = chartIndicators();
   const sl = arr => arr.slice(start);
   const dates = sl(df.time).map(ms => new Date(ms).toISOString());
   const GRN = "#26A69A", RED = "#EF5350", BG = "#0a111c", GRID = "#1a2a40";
@@ -1805,31 +1829,31 @@ function buildPlotlyChart(a, rec, chartH){
     name: "OHLC", increasing: { line: { color: GRN }, fillcolor: GRN }, decreasing: { line: { color: RED }, fillcolor: RED } }];
   const line = (y, name, color, width, dash, yaxis = "y") => traces.push({ type: "scatter", mode: "lines", x: dates, y, name, yaxis,
     line: { color, width, dash: dash || "solid" }, opacity: .9 });
-  line(sl(df.ema9), "EMA 9", "#FFCA28", 1.1); line(sl(df.ema21), "EMA 21", "#42A5F5", 1.1); line(sl(df.ema50), "EMA 50", "#FF9800", 1.8);
-  line(sl(df.vwap), "VWAP", "#ECEFF1", 1.4, "dash");
+  if(ind.ema){ line(sl(df.ema9), "EMA 9", "#FFCA28", 1.1); line(sl(df.ema21), "EMA 21", "#42A5F5", 1.1); line(sl(df.ema50), "EMA 50", "#FF9800", 1.8); }
+  if(ind.vwap){ line(sl(df.vwap), "VWAP", "#ECEFF1", 1.4, "dash");
   line(sl(df.vwap_upper1), "VWAP +1σ", "#90A4AE", .9, "dot"); line(sl(df.vwap_lower1), "VWAP −1σ", "#90A4AE", .9, "dot");
-  line(sl(df.vwap_upper2), "VWAP +2σ", RED, .9, "dot"); line(sl(df.vwap_lower2), "VWAP −2σ", RED, .9, "dot");
+  line(sl(df.vwap_upper2), "VWAP +2σ", RED, .9, "dot"); line(sl(df.vwap_lower2), "VWAP −2σ", RED, .9, "dot"); }
   // Volume (y2)
-  traces.push({ type: "bar", x: dates, y: sl(df.volume), name: "Volume", yaxis: "y2", opacity: .55,
+  if(ind.vol){ traces.push({ type: "bar", x: dates, y: sl(df.volume), name: "Volume", yaxis: "y2", opacity: .55,
     marker: { color: sl(df.close).map((c,i) => c >= sl(df.open)[i] ? GRN : RED) } });
   traces.push({ type: "scatter", mode: "lines", x: dates, y: sl(df.vol_ma20), name: "MA Vol 20", yaxis: "y2", line: { color: "#90A4AE", width: 1.1 } });
   const spikeIdx = []; sl(df.vol_ratio).forEach((v,i) => { if(isNum(v) && v >= 1.25) spikeIdx.push(i); });
   if(spikeIdx.length) traces.push({ type: "scatter", mode: "markers", x: spikeIdx.map(i => dates[i]), y: spikeIdx.map(i => sl(df.volume)[i]),
-    name: "Volume spike", yaxis: "y2", marker: { color: "#FFCA28", size: 5, symbol: "triangle-up" } });
+    name: "Volume spike", yaxis: "y2", marker: { color: "#FFCA28", size: 5, symbol: "triangle-up" } }); }
   // RSI (y3)
-  line(sl(df.rsi14), "RSI 14", "#B388FF", 1.4, "solid", "y3");
+  if(ind.rsi) line(sl(df.rsi14), "RSI 14", "#B388FF", 1.4, "solid", "y3");
   // MACD (y4)
-  traces.push({ type: "bar", x: dates, y: sl(df.macd_hist), name: "MACD Hist", yaxis: "y4", opacity: .65,
+  if(ind.macd){ traces.push({ type: "bar", x: dates, y: sl(df.macd_hist), name: "MACD Hist", yaxis: "y4", opacity: .65,
     marker: { color: sl(df.macd_hist).map(v => (v || 0) >= 0 ? GRN : RED) } });
   line(sl(df.macd), "MACD", "#42A5F5", 1.1, "solid", "y4");
-  line(sl(df.macd_signal), "Signal", "#FF9800", 1.1, "solid", "y4");
+  line(sl(df.macd_signal), "Signal", "#FF9800", 1.1, "solid", "y4"); }
   // ATR (y5)
-  line(sl(df.atr14), "ATR 14", "#4DD0E1", 1.3, "solid", "y5");
-  line(sl(df.atr14).map(v => isNum(v) ? v*2 : null), "2×ATR (batas SL)", RED, 1.0, "dash", "y5");
+  if(ind.atr){ line(sl(df.atr14), "ATR 14", "#4DD0E1", 1.3, "solid", "y5");
+  line(sl(df.atr14).map(v => isNum(v) ? v*2 : null), "2×ATR (batas SL)", RED, 1.0, "dash", "y5"); }
 
   const shapes = [], annotations = [];
   // FVG
-  let shownF = 0;
+  if(ind.fvg){ let shownF = 0;
   for(const z of a.fvgs){
     const i = z.idx - start;
     if(i < -30 || i >= len || shownF >= 14) continue;
@@ -1838,16 +1862,16 @@ function buildPlotlyChart(a, rec, chartH){
     shapes.push({ type: "rect", x0: dates[Math.max(0,i)], x1: dates[endI], y0: z.bottom, y1: z.top, xref: "x", yref: "y",
       fillcolor: rgba(c, z.mitigated ? .06 : .16), line: { color: c, width: .7, dash: z.mitigated ? "dot" : "solid" } });
     shownF++;
-  }
+  } }
   // S/R
-  a.sr.slice(0,6).forEach(lv => {
+  if(ind.sr) a.sr.slice(0,6).forEach(lv => {
     shapes.push({ type: "line", x0: 0, x1: 1, xref: "paper", y0: lv.price, y1: lv.price, yref: "y",
       line: { color: lv.touches >= 3 ? "#FFA726" : "#78909C", width: 1 } });
     annotations.push({ x: 1, xref: "paper", y: lv.price, yref: "y", text: `${lv.role === "resistance" ? "R" : "S"} ${lv.touches}x`,
       showarrow: false, xanchor: "right", font: { size: 9, color: "#90A4AE" } });
   });
   // BOS / CHoCH
-  let shownE = 0;
+  if(ind.bos){ let shownE = 0;
   for(const ev of a.events.slice(-10)){
     const i = ev.idx - start;
     if(i < 0 || shownE >= 8) continue;
@@ -1857,9 +1881,9 @@ function buildPlotlyChart(a, rec, chartH){
     annotations.push({ x: dates[i], y: ev.level, xref: "x", yref: "y", text: `${isC ? "⚠️ " : ""}${ev.type}`, showarrow: false,
       yshift: ev.direction === "bullish" ? 9 : -9, font: { size: 9, color: c }, bgcolor: BG });
     shownE++;
-  }
+  } }
   // Entry / SL / TP
-  if(rec && rec.entry !== null && rec.entry !== undefined && rec.status !== "NO TRADE"){
+  if(ind.levels && rec && rec.entry !== null && rec.entry !== undefined && rec.status !== "NO TRADE"){
     if(isNum(rec.entry_low))
       shapes.push({ type: "rect", x0: dates[Math.max(0, len-12)], x1: dates[len-1], y0: rec.entry_low, y1: rec.entry_high, xref: "x", yref: "y",
         fillcolor: rgba("#29B6F6", .22), line: { color: "#29B6F6", width: 1 } });
@@ -1872,27 +1896,34 @@ function buildPlotlyChart(a, rec, chartH){
       arrowhead: 2, arrowcolor: "#FFCA28", font: { size: 9, color: "#FFCA28" }, yshift: -22 });
   }
   // RSI 70/30
-  shapes.push({ type: "line", x0: 0, x1: 1, xref: "paper", y0: 70, y1: 70, yref: "y3", line: { color: RED, width: .8, dash: "dash" } });
-  shapes.push({ type: "line", x0: 0, x1: 1, xref: "paper", y0: 30, y1: 30, yref: "y3", line: { color: GRN, width: .8, dash: "dash" } });
+  if(ind.rsi){ shapes.push({ type: "line", x0: 0, x1: 1, xref: "paper", y0: 70, y1: 70, yref: "y3", line: { color: RED, width: .8, dash: "dash" } });
+  shapes.push({ type: "line", x0: 0, x1: 1, xref: "paper", y0: 30, y1: 30, yref: "y3", line: { color: GRN, width: .8, dash: "dash" } }); }
 
   const cwB = ($("chart") || {}).clientWidth || 1100, mob = cwB < 560;
+  const panels = [];
+  if(ind.vol) panels.push("y2"); if(ind.rsi) panels.push("y3"); if(ind.macd) panels.push("y4"); if(ind.atr) panels.push("y5");
+  const pH = 0.115, pGap = 0.02;
+  const priceBottom = panels.length ? 0.02 + panels.length * (pH + pGap) - pGap + 0.015 : 0.02;
+  const dom = {};
+  panels.forEach((ax, i) => { const top = priceBottom - 0.015 - i * (pH + pGap); dom[ax] = [Math.max(0, top - pH), top]; });
   const layout = {
     template: "plotly_dark", paper_bgcolor: BG, plot_bgcolor: BG, font: { color: "#cbd5e1", size: mob ? 9 : 10 },
     height: chartH || 900, margin: { l: mob ? 46 : 72, r: mob ? 52 : 92, t: 36, b: 20 }, hovermode: "x unified", bargap: .15, dragmode: chartDragMode,
     legend: { orientation: "h", y: 1.01, x: 0, font: { size: 9 } },
     shapes, annotations,
-    xaxis: { type: "date", domain: [0,1], anchor: "y5", range: [dates[0], dates[len-1]], rangeslider: { visible: false }, gridcolor: GRID, showgrid: true },
-    yaxis:  { domain: [.548, 1], gridcolor: GRID, zeroline: false },
-    yaxis2: { domain: [.428, .526], gridcolor: GRID, zeroline: false, showticklabels: true },
-    yaxis3: { domain: [.279, .406], range: [0,100], title: { text: "RSI" }, gridcolor: GRID, zeroline: false },
-    yaxis4: { domain: [.130, .257], gridcolor: GRID, zeroline: false },
-    yaxis5: { domain: [0, .108], gridcolor: GRID, zeroline: false },
+    xaxis: { type: "date", domain: [0,1], anchor: panels.length ? panels[panels.length - 1] : "y", range: [dates[0], dates[len-1]], rangeslider: { visible: false }, gridcolor: GRID, showgrid: true },
+    yaxis: { domain: [priceBottom, 1], gridcolor: GRID, zeroline: false },
   };
-  Plotly.react("chart", traces, layout, { displaylogo: false, responsive: false, displayModeBar: false });
+  if(dom.y2) layout.yaxis2 = { domain: dom.y2, gridcolor: GRID, zeroline: false, showticklabels: true };
+  if(dom.y3) layout.yaxis3 = { domain: dom.y3, range: [0, 100], title: { text: "RSI" }, gridcolor: GRID, zeroline: false };
+  if(dom.y4) layout.yaxis4 = { domain: dom.y4, gridcolor: GRID, zeroline: false };
+  if(dom.y5) layout.yaxis5 = { domain: dom.y5, gridcolor: GRID, zeroline: false };
+  Plotly.react("chart", traces, layout, { displaylogo: false, responsive: false, displayModeBar: false, scrollZoom: true });
 }
 function drawCanvasChart(a, rec){
   const el = $("chart");
-  const df = a.df, n = df.close.length, start = Math.max(0, n-110), len = n-start;
+  const df = a.df, n = df.close.length, start = Math.max(0, n-Math.min(chartBars, n)), len = n-start;
+  const ind = chartIndicators();
   const W = Math.min(el.clientWidth || 1100, 1400), H = W < 560 ? 430 : 560;
   el.innerHTML = `<canvas id="cf" width="${W}" height="${H}" style="width:100%;background:#0a111c;border:1px solid #1f2d3b;border-radius:8px"></canvas><div class="note">Mode fallback canvas (CDN Plotly tidak terjangkau) — candle + EMA50/21 + Entry/SL/TP.</div>`;
   const cv = $("cf"), ctx = cv.getContext("2d");
@@ -1913,13 +1944,13 @@ function drawCanvasChart(a, rec){
     ctx.beginPath(); ctx.moveTo(X(k), Y(df.high[i])); ctx.lineTo(X(k), Y(df.low[i])); ctx.stroke();
     const y1 = Y(Math.max(df.open[i], df.close[i])), y2 = Y(Math.min(df.open[i], df.close[i]));
     ctx.fillRect(X(k)-bw/2, y1, bw, Math.max(1, y2-y1));
-    ctx.globalAlpha = .65; const vh = vmax ? df.volume[i]/vmax*volH : 0;
-    ctx.fillRect(X(k)-bw/2, volT + (volH-vh), bw, vh); ctx.globalAlpha = 1;
+    if(ind.vol){ ctx.globalAlpha = .65; const vh = vmax ? df.volume[i]/vmax*volH : 0;
+    ctx.fillRect(X(k)-bw/2, volT + (volH-vh), bw, vh); ctx.globalAlpha = 1; }
   }
   const plotLine = (arr, color) => { ctx.strokeStyle = color; ctx.beginPath(); let started = false;
     for(let k=0;k<len;k++){ const v = arr[start+k]; if(!isNum(v)) continue; const x = X(k), y = Y(v); if(!started){ ctx.moveTo(x,y); started = true; } else ctx.lineTo(x,y); } ctx.stroke(); };
-  plotLine(df.ema21, "#42A5F5"); plotLine(df.ema50, "#FF9800");
-  if(rec && isNum(rec.entry)){
+  if(ind.ema){ plotLine(df.ema21, "#42A5F5"); plotLine(df.ema50, "#FF9800"); }
+  if(ind.levels && rec && isNum(rec.entry)){
     const hline = (v, color, tag, dash) => { if(!isNum(v)) return; ctx.strokeStyle = color; ctx.setLineDash(dash || []);
       ctx.beginPath(); ctx.moveTo(padL, Y(v)); ctx.lineTo(W-padR, Y(v)); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = color; ctx.fillText(tag + " " + fmtG(v), W-padR+6, Y(v)+4); };
@@ -2046,6 +2077,7 @@ async function collectAndSaveSettings(){
     market: S.settings.market === "futures" ? "futures" : "spot",
     calc_margin: (S.settings.calc_margin > 0 ? S.settings.calc_margin : 15),
     calc_lev: (S.settings.calc_lev > 0 ? S.settings.calc_lev : 10),
+    chart_ind: (S.settings.chart_ind && typeof S.settings.chart_ind === "object") ? S.settings.chart_ind : { ...CHART_IND_DEFAULTS },
     penalty_factor: num("set-penalty", DEFAULT_SETTINGS.penalty_factor),
     score_strong: num("set-strong", DEFAULT_SETTINGS.score_strong),
     score_moderate: num("set-mod", DEFAULT_SETTINGS.score_moderate),
@@ -2151,6 +2183,7 @@ async function init(){
     if(cl) cl.value = S.settings.calc_lev || 10;
     if(cn) cn.value = S.settings.calc_lev || 10;
     updateCalculator(); }
+  renderChartIndicators();
   renderScanner();
   renderSkill();
   cacheInfo();
@@ -2207,6 +2240,18 @@ function bindEvents(){
     document.querySelectorAll("#chartTfBtns .tfbtn").forEach(x => x.classList.toggle("on", x.dataset.tf === chartTf));
     drawChart();
   });
+  renderChartIndicators();
+  $("chartIndRow").addEventListener("change", e => {
+    const cb = e.target.closest("[data-ind]"); if(!cb) return;
+    chartIndState = { ...chartIndicators(), [cb.dataset.ind]: cb.checked };
+    S.settings.chart_ind = chartIndState;
+    persistSettings();
+    if(currentRes && !currentRes.error) drawChart();
+  });
+  $("czIn").addEventListener("click", () => { chartBars = Math.max(20, Math.round(chartBars / 1.5)); if(currentRes && !currentRes.error) drawChart(); });
+  $("czOut").addEventListener("click", () => { chartBars = Math.min(220, Math.round(chartBars * 1.5)); if(currentRes && !currentRes.error) drawChart(); });
+  $("czReset").addEventListener("click", () => { chartBars = 110; chartBig = false; $("czBig").classList.remove("on"); if(currentRes && !currentRes.error) drawChart(); });
+  $("czBig").addEventListener("click", e => { chartBig = !chartBig; e.currentTarget.classList.toggle("on", chartBig); if(currentRes && !currentRes.error) drawChart(); });
   $("btnSaveTrade").addEventListener("click", async () => {
     const entry = parseFloat($("tf-entry").value || "0"), exit = parseFloat($("tf-exit").value || "0");
     const sl = parseFloat($("tf-sl").value || "0"), tp = parseFloat($("tf-tp").value || "0");
@@ -2260,5 +2305,5 @@ window.addEventListener("resize", () => {
 bindEvents();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72b5439dc1ee783',t:'MTc5ODc0MTU0OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72b5439dc1ee783',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72b68c1d96aced3',t:'MTc5ODc0MjM5MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72b68c1d96aced3',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
