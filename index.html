@@ -95,7 +95,25 @@ h3{font-size:1rem}
 .grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:11px}
 .grid6{display:grid; grid-template-columns:repeat(6,1fr); gap:11px}
 .grid2{display:grid; grid-template-columns:1fr 1fr; gap:15px}
-@media(max-width:1100px){.grid4,.grid6{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+#skillKpis{grid-template-columns:repeat(5,1fr)}
+@media(max-width:1100px){.grid4,.grid6{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}#skillKpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:720px){
+  header{padding:9px 12px; gap:8px}
+  .brand{font-size:.85rem}
+  .brand-sub{display:none}
+  .brandlogo{width:30px; height:30px}
+  nav{flex-wrap:nowrap; overflow-x:auto; margin-left:0; width:100%; padding-bottom:2px; scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  .navbtn{flex:0 0 auto; padding:7px 11px; font-size:.8rem; min-height:38px}
+  .tfbtn{min-height:38px; padding:7px 12px}
+  .pill{font-size:.66rem; padding:3px 8px}
+  header .hpills{display:flex; flex-wrap:nowrap; overflow-x:auto; gap:6px; width:100%; align-items:center; scrollbar-width:none}
+  .hpills::-webkit-scrollbar{display:none}
+  .hpills .pill{flex:0 0 auto}
+  .hpills label{flex:0 0 auto; white-space:nowrap}
+  h2{font-size:1.2rem}
+  input,select{min-height:44px}
+}
 .tfcard{
   position:relative; overflow:hidden;
   background:linear-gradient(160deg, #111c2d, #0b1320);
@@ -162,6 +180,7 @@ a:hover{text-decoration:underline}
 .row{display:flex; gap:10px; flex-wrap:wrap; align-items:end}
 .row>*{flex:0 0 auto}
 .pillrow{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.hpills{display:contents}
 .tfbtn.on{background:linear-gradient(135deg, rgba(14,165,233,.25), rgba(45,212,191,.15)); color:#7dd3fc; border-color:rgba(56,189,248,.55); font-weight:800}
 .chk-id{color:#67e8f9; font-weight:800; font-family:ui-monospace, Menlo, monospace}
 .chk-det{color:#7e93ad; font-size:.74rem; margin-top:1px}
@@ -194,11 +213,13 @@ details.card summary{cursor:pointer}
     <button class="navbtn" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="15" cy="7" r="2.4" fill="#0a101c"/><circle cx="9" cy="12" r="2.4" fill="#0a101c"/><circle cx="17" cy="17" r="2.4" fill="#0a101c"/></svg><span>Pengaturan</span></button>
   </nav>
   <span style="flex:1"></span>
+  <div class="hpills">
   <span class="pill" id="statusSpot">Jalur B · …</span>
   <span class="pill" id="statusGti">Jalur A · …</span>
   <span class="pill b" id="statusApi">Data · …</span>
-  <span class="pill b" id="utcClock">--:--:-- UTC</span>
+  <span class="pill b" id="utcClock">--:--:-- WIB</span>
   <label style="margin:0;display:flex;gap:6px;align-items:center;font-size:.82rem">Auto-scan 60s <input type="checkbox" id="autoScan"></label>
+  </div>
 </header>
 <div id="tickerTapeWrap" aria-hidden="true"><div id="tickerTape"></div></div>
 <main>
@@ -209,7 +230,7 @@ details.card summary{cursor:pointer}
   <div class="row" style="margin:12px 0">
     <button class="pri" id="btnScan">🔄 Scan Sekarang</button>
     <span class="pill" id="scanMode">MANUAL</span>
-    <span class="note">Scan terakhir (UTC): <b id="scanLast" style="color:#dbe7f2">—</b></span>
+    <span class="note">Scan terakhir (WIB): <b id="scanLast" style="color:#dbe7f2">—</b></span>
     <span class="note">Kandidat: <b id="scanCount" style="color:#4db6ac">0</b> pair</span>
     <span class="note" id="cacheInfo"></span>
     <button id="btnClearCache">🧹 Bersihkan Cache</button>
@@ -240,6 +261,11 @@ details.card summary{cursor:pointer}
   <div class="grid6" id="kpiRow" style="margin-top:10px"></div>
   <div class="sec">Chart Utama &amp; Overlay SMC/ICT</div>
   <div class="pillrow" id="chartTfBtns"></div>
+  <div class="pillrow" id="chartModeBtns" style="margin-top:6px">
+    <button class="tfbtn on" data-mode="pan" title="Geser satu jari untuk menggeser chart">✋ Geser chart</button>
+    <button class="tfbtn" data-mode="zoom" title="Tandai area dengan geseran untuk memperbesar area itu">🔍 Zoom kotak</button>
+    <span class="note" style="margin:0">Mode <b>Geser</b>: satu jari menggeser chart · cubit dua jari = zoom</span>
+  </div>
   <div id="chart" style="margin-top:8px"></div>
   <div class="grid2" style="margin-top:14px">
     <div>
@@ -263,7 +289,7 @@ details.card summary{cursor:pointer}
 <section id="page-skill" hidden>
   <h2><span class="h2-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 L9 11 L13 14 L20 5"/><path d="M14 5 H20 V11"/><path d="M4 20 H20"/></svg></span>Skill Feedback</h2>
   <div class="note">Evaluasi rekomendasi vs hasil aktual · deteksi kelemahan checklist &amp; disiplin exit</div>
-  <div class="grid6" id="skillKpis" style="margin-top:12px;grid-template-columns:repeat(5,1fr)"></div>
+  <div class="grid6" id="skillKpis" style="margin-top:12px"></div>
   <div class="sec">Masukan Skill Otomatis</div>
   <div id="skillInsights"></div>
   <div class="grid2">
@@ -320,6 +346,7 @@ details.card summary{cursor:pointer}
       <label>Maks Jarak SL (×ATR 15m)</label><input id="set-maxsl" type="number" step="0.1" style="width:100%">
       <label>Min R:R TP 1h</label><input id="set-minrr" type="number" step="0.1" style="width:100%">
       <label><input type="checkbox" id="set-use5"> Aktifkan Trigger 5m (bobot item 1e)</label>
+      <label><input type="checkbox" id="set-autoexec"> Auto-catat Strong dari Scanner ke Skill Feedback (entry/SL/TP otomatis, pantau TP/SL)</label>
       <label><input type="checkbox" id="set-gti"> Gunakan GTI Feature sebagai konfirmasi silang</label>
       <div class="sec">Watchlist</div>
       <label>Pair dipisah koma</label><input id="set-watchlist" style="width:100%">
@@ -375,7 +402,10 @@ const L = a => (a && a.length ? a[a.length-1] : null);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pad2 = n => String(n).padStart(2,"0");
 const MONTHS = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
-function fmtTFDate(ms){ if(!isNum(ms)) return "—"; const d=new Date(ms); return `${pad2(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; }
+function fmtTFDate(ms){ if(!isNum(ms)) return "—"; const d=new Date(ms + 7*3600000); return `${pad2(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; }
+function wibDate(ms){ const t = isNum(ms) ? ms : Date.parse(ms); return new Date(t + 7*3600000); }
+function fmtWibTime(ms){ const j = wibDate(ms); return `${pad2(j.getUTCHours())}:${pad2(j.getUTCMinutes())}:${pad2(j.getUTCSeconds())}`; }
+function fmtTsWib(ts, secs){ const j = wibDate(ts); if(isNaN(j.getTime())) return String(ts || ""); const b = `${j.getUTCFullYear()}-${pad2(j.getUTCMonth()+1)}-${pad2(j.getUTCDate())} ${pad2(j.getUTCHours())}:${pad2(j.getUTCMinutes())}`; return secs ? b + ":" + pad2(j.getUTCSeconds()) : b; }
 function fmtPrice(v){ if(!isNum(v)) return "—"; const a=Math.abs(v);
   if(a>=1000) return v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   if(a>=1) return v.toLocaleString("en-US",{minimumFractionDigits:4,maximumFractionDigits:4});
@@ -387,7 +417,7 @@ function normPair(p){ return String(p||"").trim().toUpperCase().replace("/","_")
 const DEFAULT_SETTINGS = {
   min_quote_volume: 5000000, max_spread_pct: 0.20, min_depth_05pct: 20000, min_pair_age_days: 30,
   penalty_factor: 1.0, score_strong: 80, score_moderate: 60, score_weak: 40,
-  max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true,
+  max_sl_atr: 2.0, min_rr: 1.5, use_5m: false, gti_confirm: true, auto_exec_strong: true,
   weights: {"1a":2,"1b":2,"1c":2,"1d":2,"1e":1,"2":2,"3":3,"4":2,"5":1,"6":1,"7":1,"8":1,"9":1,"10":2,"11":1,"12":2,"13":1,"14":1}
 };
 const CHECKLIST_META = [
@@ -977,7 +1007,7 @@ const S = {
   apiMode: "memuat…",
 };
 let scanFull = {};   // cache analisa penuh hasil scan (memory saja)
-let currentRes = null, currentPair = "BTC_USDT", chartTf = "15m", pairTickers = [];
+let currentRes = null, currentPair = "BTC_USDT", chartTf = "15m", chartDragMode = "pan", pairTickers = [];
 
 const LS = {
   get(k, fb){ try{ const v = localStorage.getItem("sdss_" + k); return v === null ? fb : JSON.parse(v); }catch(e){ return fb; } },
@@ -1153,7 +1183,69 @@ async function runScan(force = true, progress = null){
   });
   report(`Selesai · ${rows.length} kandidat terperingkat`);
   await saveScanSnapshot(rows);
+  const ae = await autoExecStrong(rows).catch(() => ({ made: 0 }));
+  if(ae.made) report(`Skill Feedback · ${ae.made} setup Strong dieksekusi otomatis (OPEN · TP/SL tercatat)`);
   return rows;
+}
+
+/* ---------------- Auto-eksekusi Strong Scanner -> Skill Feedback ---------------- */
+function isAutoStrong(t){ return t.source === "auto-strong" || String(t.notes || "").startsWith("Auto Strong"); }
+async function autoExecStrong(rows){
+  if(!S.settings.auto_exec_strong) return { made: 0, skip: 0 };
+  const now = Date.now(); let made = 0, skip = 0;
+  for(const r of rows){
+    if(r.category !== "Strong") continue;
+    const rec = ((typeof scanFull !== "undefined" && scanFull[r.pair]) || {}).recommendation || {};
+    const entry = isNum(r.entry) ? r.entry : rec.entry, sl = isNum(r.sl) ? r.sl : rec.sl, tp = isNum(r.tp) ? r.tp : rec.tp;
+    if(!isNum(entry) || !isNum(sl) || !isNum(tp) || entry === sl){ skip++; continue; }
+    const dir = String(r.direction || rec.direction || "LONG").toUpperCase();
+    const sameAuto = t => isAutoStrong(t) && t.pair === r.pair && String(t.direction || "").toUpperCase() === dir;
+    const dupOpen = S.trades.some(t => sameAuto(t) && t.result === "OPEN");
+    const recent = S.trades.some(t => sameAuto(t) && (now - Date.parse(t.ts || 0)) < 4*3600000);
+    if(dupOpen || recent){ skip++; continue; }
+    const risk = Math.abs(entry - sl), reward = Math.abs(tp - entry), rr = risk > 0 ? reward / risk : null;
+    await addTrade({ pair: r.pair, direction: dir, entry, sl, tp, planned_rr: rr ? +rr.toFixed(2) : null,
+      exit_price: null, result: "OPEN", compliance: true, sl_moved: false, realized_rr: null,
+      failed_items: [], aligned_tfs: r.aligned ?? 0, category: "Strong", source: "auto-strong", score_pct: r.score_pct ?? null,
+      notes: `Auto Strong Scanner • skor ${Number(r.score_pct || 0).toFixed(1)}% • entry/SL/TP struktur engine • timeout 48 jam` });
+    made++;
+  }
+  return { made, skip };
+}
+async function checkAutoTrades(){
+  const open = S.trades.filter(t => isAutoStrong(t) && t.result === "OPEN");
+  if(!open.length) return 0;
+  let tickers; try{ tickers = await gateTickers(false); }catch(e){ return 0; }
+  const byP = Object.fromEntries(tickers.map(t => [t.pair, t]));
+  const now = Date.now(); let done = 0;
+  for(const t of open){
+    const tk = byP[t.pair]; if(!tk || !isNum(tk.last)) continue;
+    const px = tk.last, long = String(t.direction || "LONG").toUpperCase() !== "SHORT";
+    const hitTp = long ? px >= t.tp : px <= t.tp, hitSl = long ? px <= t.sl : px >= t.sl;
+    const ageH = (now - Date.parse(t.ts || 0)) / 3600000;
+    let res = null, ex = null, how = "";
+    if(hitTp && hitSl){ res = "LOSS"; ex = t.sl; how = "SL (konservatif)"; }
+    else if(hitTp){ res = "WIN"; ex = t.tp; how = "TP"; }
+    else if(hitSl){ res = "LOSS"; ex = t.sl; how = "SL"; }
+    else if(ageH > 48){
+      ex = px; const risk0 = Math.abs(t.entry - t.sl) || 1;
+      const pr0 = long ? (ex - t.entry) / risk0 : (t.entry - ex) / risk0;
+      res = pr0 >= 0.05 ? "WIN" : pr0 <= -0.05 ? "LOSS" : "BE"; how = "timeout 48j @ pasar";
+    }
+    if(!res) continue;
+    const risk = Math.abs(t.entry - t.sl) || 1;
+    const pnlR = long ? (ex - t.entry) / risk : (t.entry - ex) / risk;
+    t.exit_price = ex; t.result = res; t.realized_rr = +pnlR.toFixed(2);
+    t.notes = `${t.notes || ""} • Selesai ${how} @ ${fmtG(ex)} ${fmtTsWib(now)} WIB (${pnlR >= 0 ? "+" : ""}${pnlR.toFixed(2)}R)`;
+    if(S.apiMode.startsWith("D1")){ try{ await api("/api/trades", { method: "PUT", body: JSON.stringify(t) }); }catch(e){} }
+    done++;
+  }
+  if(done){
+    lsMirror();
+    if(!$("page-skill").hidden) renderSkill();
+    const sm = $("scanMsg"); if(sm) sm.textContent = `Skill Feedback · ${done} trade auto-Strong selesai terakhir (TP/SL/timeout).`;
+  }
+  return done;
 }
 
 /* ---------------- Skill Feedback (port storage.skill_report) ---------------- */
@@ -1268,7 +1360,7 @@ function gotoPair(pair){
 /* ---------------- Scanner page ---------------- */
 function renderScanner(){
   const rows = S.scanRows || [];
-  $("scanLast").textContent = S.scanTs ? S.scanTs.replace("T", " ").slice(0, 19) : "—";
+  $("scanLast").textContent = S.scanTs ? fmtTsWib(S.scanTs, true) : "—";
   $("scanCount").textContent = rows.length;
   const counts = {
     Strong: rows.filter(r => r.category === "Strong" && !r.no_trade).length,
@@ -1375,7 +1467,7 @@ function renderPair(){
   ];
   $("kpiRow").innerHTML = kpis.map(([l,v,c]) => `<div class="card kpi" style="padding:8px 12px;margin:0"><div class="note">${l}</div><div class="v ${c}">${esc(v)}</div></div>`).join("");
   // Chart TF buttons
-  const avail = ["15m","1h","4h","1d","5m"].filter(tf => res.analyses[tf]);
+  const avail = ["5m","15m","1h","4h","1d"].filter(tf => res.analyses[tf]);
   if(!avail.includes(chartTf)) chartTf = avail[0] || "15m";
   $("chartTfBtns").innerHTML = avail.map(tf => `<button class="tfbtn ${tf === chartTf ? "on" : ""}" data-tf="${tf}">${tf}</button>`).join("");
   drawChart();
@@ -1424,8 +1516,8 @@ async function analyzeCurrent(force = false){
   const btn = $("btnAnalyze");
   btn.disabled = true; $("pairMsg").innerHTML = `<span class="spin"></span> Mengambil data multi-TF &amp; GTI untuk ${esc(pair)}…`;
   try{
-    const tfs = ["1d","4h","1h","15m"];
-    if(S.settings.use_5m) tfs.push("5m");
+    const tfs = ["1d","4h","1h","15m","5m"]; // 5m selalu diambil agar tombol chart 5m tersedia
+    // bobot skor item 1e tetap mengikuti Pengaturan (use_5m)
     const analyses = await fetchAnalyses(pair, tfs, force);
     if(!pairTickers.length){ try{ await loadPairList(); }catch(e){} }
     currentTicker = pairTickers.find(t => t.pair === pair) || null;
@@ -1475,11 +1567,13 @@ function drawChart(){
   const a = currentRes && currentRes.analyses ? currentRes.analyses[chartTf] : null;
   if(!a){ el.innerHTML = `<div class="card note">Data timeframe ${chartTf} tidak tersedia untuk pair ini.</div>`; return; }
   const rec = chartTf === "15m" ? currentRes.recommendation : null;
-  if(window.Plotly){ el.style.minHeight = "912px"; try{ buildPlotlyChart(a, rec); return; }catch(e){ /* lanjut fallback */ } }
+  const cwNow = el.clientWidth || 1100;
+  const chartH = cwNow < 560 ? 620 : cwNow < 900 ? 760 : 900;
+  if(window.Plotly){ el.style.minHeight = (chartH + 12) + "px"; try{ buildPlotlyChart(a, rec, chartH); return; }catch(e){ /* lanjut fallback */ } }
   el.style.minHeight = "";
   drawCanvasChart(a, rec);
 }
-function buildPlotlyChart(a, rec){
+function buildPlotlyChart(a, rec, chartH){
   const df = a.df, n = df.close.length, start = Math.max(0, n - 110), len = n - start;
   const sl = arr => arr.slice(start);
   const dates = sl(df.time).map(ms => new Date(ms).toISOString());
@@ -1558,9 +1652,10 @@ function buildPlotlyChart(a, rec){
   shapes.push({ type: "line", x0: 0, x1: 1, xref: "paper", y0: 70, y1: 70, yref: "y3", line: { color: RED, width: .8, dash: "dash" } });
   shapes.push({ type: "line", x0: 0, x1: 1, xref: "paper", y0: 30, y1: 30, yref: "y3", line: { color: GRN, width: .8, dash: "dash" } });
 
+  const cwB = ($("chart") || {}).clientWidth || 1100, mob = cwB < 560;
   const layout = {
-    template: "plotly_dark", paper_bgcolor: BG, plot_bgcolor: BG, font: { color: "#cbd5e1", size: 10 },
-    height: 900, margin: { l: 72, r: 92, t: 36, b: 20 }, hovermode: "x unified", bargap: .15,
+    template: "plotly_dark", paper_bgcolor: BG, plot_bgcolor: BG, font: { color: "#cbd5e1", size: mob ? 9 : 10 },
+    height: chartH || 900, margin: { l: mob ? 46 : 72, r: mob ? 52 : 92, t: 36, b: 20 }, hovermode: "x unified", bargap: .15, dragmode: chartDragMode,
     legend: { orientation: "h", y: 1.01, x: 0, font: { size: 9 } },
     shapes, annotations,
     xaxis: { type: "date", domain: [0,1], anchor: "y5", range: [dates[0], dates[len-1]], rangeslider: { visible: false }, gridcolor: GRID, showgrid: true },
@@ -1575,10 +1670,10 @@ function buildPlotlyChart(a, rec){
 function drawCanvasChart(a, rec){
   const el = $("chart");
   const df = a.df, n = df.close.length, start = Math.max(0, n-110), len = n-start;
-  const W = Math.min(el.clientWidth || 1100, 1400), H = 560;
+  const W = Math.min(el.clientWidth || 1100, 1400), H = W < 560 ? 430 : 560;
   el.innerHTML = `<canvas id="cf" width="${W}" height="${H}" style="width:100%;background:#0a111c;border:1px solid #1f2d3b;border-radius:8px"></canvas><div class="note">Mode fallback canvas (CDN Plotly tidak terjangkau) — candle + EMA50/21 + Entry/SL/TP.</div>`;
   const cv = $("cf"), ctx = cv.getContext("2d");
-  const padL = 64, padR = 90, padT = 14, priceH = 380, volT = 410, volH = 110;
+  const padL = W < 560 ? 46 : 64, padR = W < 560 ? 56 : 90, padT = 14, priceH = H - 180, volT = priceH + 30, volH = H - volT - 26;
   let lo = Infinity, hi = -Infinity, vmax = 0;
   for(let i=start;i<n;i++){ lo = Math.min(lo, df.low[i]); hi = Math.max(hi, df.high[i]); vmax = Math.max(vmax, df.volume[i]); }
   if(rec && isNum(rec.sl)){ lo = Math.min(lo, rec.sl); hi = Math.max(hi, rec.tp || rec.sl); }
@@ -1621,8 +1716,8 @@ function renderSkill(){
   $("skillInsights").innerHTML = rep.insights.map(i => `<div class="insight">${esc(i)}</div>`).join("");
   // Journal
   if(S.trades.length){
-    $("journalWrap").innerHTML = `<table><thead><tr><th>ID</th><th>Waktu (UTC)</th><th>Pair</th><th>Arah</th><th>Kategori</th><th>Hasil</th><th>R:R</th><th>Patuh</th><th>SL Geser</th><th>TF Searah</th><th></th></tr></thead><tbody>` +
-      S.trades.slice(0,80).map(t => `<tr><td>${esc(t.id)}</td><td>${esc(String(t.ts || "").slice(0,16).replace("T"," "))}</td><td>${esc(t.pair)}</td><td>${esc(t.direction || "")}</td><td>${esc(t.category || "—")}</td>
+    $("journalWrap").innerHTML = `<table><thead><tr><th>ID</th><th>Waktu (WIB)</th><th>Pair</th><th>Arah</th><th>Kategori</th><th>Hasil</th><th>R:R</th><th>Patuh</th><th>SL Geser</th><th>TF Searah</th><th></th></tr></thead><tbody>` +
+      S.trades.slice(0,80).map(t => `<tr><td>${esc(t.id)}</td><td>${esc(fmtTsWib(t.ts))}</td><td>${esc(t.pair)}</td><td>${esc(t.direction || "")}</td><td>${esc(t.category || "—")}</td>
         <td class="${t.result === "WIN" ? "up" : t.result === "LOSS" ? "down" : ""}">${esc(t.result)}</td><td>${isNum(t.realized_rr) ? Number(t.realized_rr).toFixed(2) : "—"}</td>
         <td>${t.compliance ? "✅" : "❌"}</td><td>${t.sl_moved ? "⚠️" : "—"}</td><td>${t.aligned_tfs ?? 0}</td>
         <td><button data-del-trade="${esc(t.id)}" style="padding:3px 9px;font-size:.78rem">🗑️</button></td></tr>`).join("") + "</tbody></table>";
@@ -1631,8 +1726,8 @@ function renderSkill(){
   }
   // Recommendations history
   if(S.recs.length){
-    $("recHistoryWrap").innerHTML = `<table><thead><tr><th>ID</th><th>Waktu (UTC)</th><th>Pair</th><th>Arah</th><th>Skor %</th><th>Kategori</th><th>Entry</th><th>SL</th><th>TP</th><th>R:R</th></tr></thead><tbody>` +
-      S.recs.slice(0,40).map(r => `<tr><td>${esc(r.id)}</td><td>${esc(String(r.ts || "").slice(0,16).replace("T"," "))}</td><td>${esc(r.pair)}</td><td>${esc(r.direction || "")}</td><td>${isNum(r.score_pct) ? Number(r.score_pct).toFixed(1) : "—"}</td><td>${esc(r.category || "—")}</td><td>${fmtG(r.entry)}</td><td>${fmtG(r.sl)}</td><td>${fmtG(r.tp)}</td><td>${isNum(r.rr) ? Number(r.rr).toFixed(2) : "—"}</td></tr>`).join("") + "</tbody></table>";
+    $("recHistoryWrap").innerHTML = `<table><thead><tr><th>ID</th><th>Waktu (WIB)</th><th>Pair</th><th>Arah</th><th>Skor %</th><th>Kategori</th><th>Entry</th><th>SL</th><th>TP</th><th>R:R</th></tr></thead><tbody>` +
+      S.recs.slice(0,40).map(r => `<tr><td>${esc(r.id)}</td><td>${esc(fmtTsWib(r.ts))}</td><td>${esc(r.pair)}</td><td>${esc(r.direction || "")}</td><td>${isNum(r.score_pct) ? Number(r.score_pct).toFixed(1) : "—"}</td><td>${esc(r.category || "—")}</td><td>${fmtG(r.entry)}</td><td>${fmtG(r.sl)}</td><td>${fmtG(r.tp)}</td><td>${isNum(r.rr) ? Number(r.rr).toFixed(2) : "—"}</td></tr>`).join("") + "</tbody></table>";
   }else{
     $("recHistoryWrap").innerHTML = `<span class="note">Belum ada rekomendasi tersimpan.</span>`;
   }
@@ -1681,7 +1776,7 @@ function renderSettingsForm(){
   $("set-penalty").value = s.penalty_factor; $("set-strong").value = s.score_strong;
   $("set-mod").value = s.score_moderate; $("set-weak").value = s.score_weak;
   $("set-maxsl").value = s.max_sl_atr; $("set-minrr").value = s.min_rr;
-  $("set-use5").checked = !!s.use_5m; $("set-gti").checked = !!s.gti_confirm;
+  $("set-use5").checked = !!s.use_5m; $("set-gti").checked = !!s.gti_confirm; $("set-autoexec").checked = s.auto_exec_strong !== false;
   $("set-watchlist").value = (S.watchlist || []).join(",");
   $("set-storage").value = LS.get("storage_mode", "auto") || "auto";
   $("weightsGrid").innerHTML = CHECKLIST_META.map(([id,name,tf]) =>
@@ -1708,7 +1803,7 @@ async function collectAndSaveSettings(){
     score_weak: num("set-weak", DEFAULT_SETTINGS.score_weak),
     max_sl_atr: num("set-maxsl", DEFAULT_SETTINGS.max_sl_atr),
     min_rr: num("set-minrr", DEFAULT_SETTINGS.min_rr),
-    use_5m: $("set-use5").checked, gti_confirm: $("set-gti").checked, weights };
+    use_5m: $("set-use5").checked, gti_confirm: $("set-gti").checked, auto_exec_strong: $("set-autoexec").checked, weights };
   S.watchlist = $("set-watchlist").value.split(",").map(x => normPair(x)).filter(Boolean);
   const storageMode = $("set-storage") ? $("set-storage").value : "auto";
   LS.set("storage_mode", storageMode);
@@ -1725,7 +1820,7 @@ async function collectAndSaveSettings(){
   $("statusApi").textContent = "Data · " + S.apiMode;
   $("statusApi").className = "pill " + (S.apiMode.startsWith("D1") ? "g" : "y");
   await persistSettings();
-  $("setMsg").textContent = "Tersimpan " + new Date().toISOString().slice(11,19) + " UTC (" + S.apiMode + ")."
+  $("setMsg").textContent = "Tersimpan " + fmtWibTime(Date.now()) + " WIB (" + S.apiMode + ")."
     + (storageMode === "local" ? " Berlaku mulai sekarang." : "");
 }
 
@@ -1784,8 +1879,10 @@ function setAuto(on, runImmediate = true){
 /* ---------------- Init ---------------- */
 async function init(){
   const clockEl = $("utcClock");
-  const tickClock = () => { if(clockEl) clockEl.textContent = new Date().toISOString().slice(11,19) + " UTC"; };
+  const tickClock = () => { if(clockEl) clockEl.textContent = fmtWibTime(Date.now()) + " WIB"; };
   tickClock(); setInterval(tickClock, 1000);
+  setTimeout(() => checkAutoTrades().catch(() => {}), 5000);
+  setInterval(() => { checkAutoTrades().catch(() => {}); }, 60000);
   await loadState();
   renderSettingsForm();
   renderScanner();
@@ -1817,6 +1914,12 @@ function bindEvents(){
     const saved = await addRecommendation(currentRes);
     $("pairMsg").innerHTML = `<span class="up">✅ Rekomendasi #${esc(saved.id)} tersimpan (${S.apiMode}).</span>`;
     renderSkill();
+  });
+  $("chartModeBtns").addEventListener("click", e => {
+    const b = e.target.closest(".tfbtn"); if(!b) return;
+    chartDragMode = b.dataset.mode;
+    document.querySelectorAll("#chartModeBtns .tfbtn").forEach(x => x.classList.toggle("on", x.dataset.mode === chartDragMode));
+    if(currentRes && !currentRes.error) drawChart();
   });
   $("chartTfBtns").addEventListener("click", e => {
     const b = e.target.closest("[data-tf]"); if(!b) return;
@@ -1876,5 +1979,5 @@ window.addEventListener("resize", () => {
 bindEvents();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a729fd5a1db5cece',t:'MTc5ODcyNzUwNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a729fd5a1db5cece',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72a27a57ecda396',t:'MTc5ODcyOTIzNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72a27a57ecda396',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
